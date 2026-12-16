@@ -8,6 +8,7 @@ const APP_CONFIG = {
         math: false,          // Bee Farm Math (Disabled)
         dictionary: true,     // Magic Dictionary
         sentenceLab: true,    // Magic Sentence Lab
+        wordMatch: true,      // Word Match (English vocabulary pairs)
         fireworks: true,      // Fireworks Launcher
         fallingFriends: true, // Falling Friends Tap Game
         make24: true,         // Make 24 Game

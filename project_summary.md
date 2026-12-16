@@ -1,7 +1,7 @@
 # 🌈 Magic Learning Toolbox: Project Summary
 
 ## 📖 Overview
-**Magic Learning Toolbox** is a vibrant, interactive collection of web-based games designed specifically for early childhood education (focused on age 6+). The project aims to make learning math, logic, and language fun through gamified experiences, colorful visuals, and intuitive interactions. It is optimized for mobile use, particularly for full-screen "App" experiences on the iPhone and iPad.
+**Magic Learning Toolbox** is a vibrant, interactive collection of web-based games designed specifically for early childhood education (focused on age 7+). The project aims to make learning math, logic, and language fun through gamified experiences, colorful visuals, and intuitive interactions. It is optimized for mobile use, particularly for full-screen "App" experiences on the iPhone and iPad.
 
 ---
 
@@ -16,6 +16,7 @@ Focuses on logical reasoning and arithmetic skills.
 Language and literacy development tools.
 - **Magic Dictionary**: An AI-powered dictionary with definitions, voice synthesis, and visual stickers.
 - **Magic Sentence Lab**: A sentence-building game with 1,600+ phrases and various themes (e.g., Peppa Pig, Bluey).
+- **Word Match**: A timed vocabulary game where ten English words are matched to their pictures, with gentle hints, a personal best per word group, and a grown-ups progress view.
 
 ### 🎨 Just for Fun
 Engaging interactive experiences for recreation.

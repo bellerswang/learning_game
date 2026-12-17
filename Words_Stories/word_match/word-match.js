@@ -3,18 +3,17 @@
 
     const STORAGE_KEY = 'word-match-v1';
     const PAIRS_PER_ROUND = 10;
+    const LEVELS = [1, 2, 3, 4, 5, 6];
+    const MIXED = 'mixed';
+    // Both pictures show a pumpkin, so they never share a mixed round.
+    const RIVALS = ['pumpkin', 'enormous'];
     const WRONG_FEEDBACK_MS = 520;
     const BADGE_EVERY = 5;
     const WEEK_TARGET = 3;
-    const GROUPS = [
-        { id: 'A', label: 'Group A', note: 'Ten easier words' },
-        { id: 'B', label: 'Group B', note: 'Ten new words' },
-        { id: 'mixed', label: 'Mixed', note: 'Ten from all twenty' }
-    ];
 
     const $ = (id) => document.getElementById(id);
     const elements = {
-        setup: $('setup-screen'), play: $('play-screen'), groupList: $('group-list'), start: $('start-button'),
+        setup: $('setup-screen'), play: $('play-screen'), levelList: $('level-list'), start: $('start-button'),
         rewardLine: $('reward-line'), rewardNote: $('reward-note'), setupMessage: $('setup-message'),
         board: $('board'), message: $('game-message'), focus: $('focus'), roundLabel: $('round-label'),
         time: $('time'), pairs: $('pairs'), best: $('best'),
@@ -22,7 +21,7 @@
         resultDetails: $('result-details'), resultReward: $('result-reward'),
         statsOverlay: $('stats-overlay'), statsTotal: $('stats-total'), statsDays: $('stats-days'),
         statsWeeks: $('stats-weeks'), statsWeekGoal: $('stats-week-goal'), statsWeekFill: $('stats-week-fill'),
-        statsMissed: $('stats-missed')
+        statsMissed: $('stats-missed'), statsLevels: $('stats-levels'), statsUnlockAll: $('stats-unlock-all')
     };
 
     let words = [];
@@ -35,10 +34,13 @@
         try { data = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {}; } catch (_) { /* Storage can be unavailable. */ }
         const counts = (object) => Object.fromEntries(Object.entries(object && typeof object === 'object' ? object : {})
             .filter(([, value]) => Number.isInteger(value) && value > 0));
+        const unlocked = Number.isInteger(data.unlocked) ? Math.min(Math.max(data.unlocked, 1), LEVELS.length) : 1;
         return {
             days: counts(data.days),
             wrong: counts(data.wrong),
-            best: data.best && typeof data.best === 'object' ? data.best : {}
+            // Older saves keep their group bests under "A" and "B"; they stay readable in the parent view.
+            best: data.best && typeof data.best === 'object' ? data.best : {},
+            unlocked
         };
     }
 
@@ -80,10 +82,30 @@
         return Object.values(saved.days).reduce((sum, count) => sum + count, 0);
     }
 
-    function groupInfo(id) { return GROUPS.find(group => group.id === id); }
+    function levelWords(level) { return words.filter(entry => entry.level === level); }
 
-    function wordsFor(groupId) {
-        return groupId === 'mixed' ? words : words.filter(entry => entry.group === groupId);
+    function selectionLabel(id) {
+        return id === MIXED ? 'Mixed' : `Level ${id}`;
+    }
+
+    function selectionLocked(id) {
+        return id !== MIXED && Number(id) > saved.unlocked;
+    }
+
+    function mixedWords() {
+        const pool = shuffle(words.filter(entry => entry.level <= saved.unlocked));
+        const chosen = pool.slice(0, PAIRS_PER_ROUND);
+        if (RIVALS.every(rival => chosen.some(entry => entry.word === rival))) {
+            const spare = pool.slice(PAIRS_PER_ROUND).find(entry => !RIVALS.includes(entry.word));
+            const dropAt = chosen.findIndex(entry => entry.word === RIVALS[0]);
+            if (spare) chosen[dropAt] = spare;
+            else chosen.splice(dropAt, 1);
+        }
+        return chosen;
+    }
+
+    function pairsFor(id) {
+        return id === MIXED ? mixedWords() : shuffle(levelWords(Number(id)));
     }
 
     function speak(word) {
@@ -97,25 +119,35 @@
         } catch (_) { /* Voice is a bonus, not a requirement. */ }
     }
 
+    function levelCard(id, label) {
+        const locked = selectionLocked(id);
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = locked ? 'choice-card is-locked' : 'choice-card';
+        button.dataset.level = id;
+        button.disabled = locked;
+        button.setAttribute('aria-pressed', String(selection === id));
+        if (locked) button.setAttribute('aria-label', `${label}, locked. Finish the earlier levels to open it.`);
+        const title = document.createElement('strong');
+        title.textContent = label;
+        const note = document.createElement('small');
+        note.textContent = locked ? 'Locked' :
+            id === MIXED ? (saved.unlocked === 1 ? 'From Level 1' : `From Levels 1–${saved.unlocked}`) :
+            `${levelWords(Number(id)).length} words`;
+        const best = document.createElement('span');
+        best.className = 'choice-best';
+        const record = saved.best[id];
+        best.textContent = locked ? '🔒' : record ? `Best ${formatTime(record)}` : 'No time yet';
+        button.append(title, note, best);
+        return button;
+    }
+
     function renderSetup() {
         const rounds = totalRounds();
-        elements.groupList.replaceChildren(...GROUPS.map(group => {
-            const record = saved.best[group.id];
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.className = 'choice-card';
-            button.dataset.group = group.id;
-            button.setAttribute('aria-pressed', String(selection === group.id));
-            const title = document.createElement('strong');
-            title.textContent = group.label;
-            const note = document.createElement('small');
-            note.textContent = group.note;
-            const best = document.createElement('span');
-            best.className = 'choice-best';
-            best.textContent = record ? `Best ${formatTime(record)}` : 'No time yet';
-            button.append(title, note, best);
-            return button;
-        }));
+        elements.levelList.replaceChildren(
+            ...LEVELS.map(level => levelCard(String(level), `Level ${level}`)),
+            levelCard(MIXED, 'Mixed')
+        );
         elements.start.disabled = !selection;
         const badges = Math.floor(rounds / BADGE_EVERY);
         elements.rewardLine.textContent = `⭐ ${rounds} ${rounds === 1 ? 'star' : 'stars'}${badges ? ` · 🏅 ${badges}` : ''}`;
@@ -125,10 +157,12 @@
             'Finish a round to earn your first star.';
     }
 
-    function chooseGroup(groupId) {
-        selection = groupId;
-        const group = groupInfo(groupId);
-        elements.setupMessage.textContent = `${group.label} ready: ${wordsFor(groupId).length} words in the pot, ${PAIRS_PER_ROUND} per round.`;
+    function chooseLevel(id) {
+        if (selectionLocked(id)) return;
+        selection = id;
+        elements.setupMessage.textContent = id === MIXED ?
+            `Mixed ready: ${PAIRS_PER_ROUND} words from ${saved.unlocked === 1 ? 'level 1' : `levels 1–${saved.unlocked}`}.` :
+            `${selectionLabel(id)} ready: ${PAIRS_PER_ROUND} pairs.`;
         renderSetup();
     }
 
@@ -189,7 +223,7 @@
             if (!card.width) continue;
             const style = window.getComputedStyle(text.parentElement);
             const available = card.width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - 4;
-            let size = Math.floor(card.width * 0.4);
+            let size = Math.floor(card.width * 0.42);
             text.style.fontSize = `${size}px`;
             while (size > 12 && text.scrollWidth > available) {
                 size -= 1;
@@ -220,19 +254,19 @@
 
     function startRound() {
         if (!selection) return;
-        const pairs = shuffle(wordsFor(selection)).slice(0, PAIRS_PER_ROUND);
-        if (pairs.length < PAIRS_PER_ROUND) {
-            elements.setupMessage.textContent = 'This group needs ten words.';
+        const pairs = pairsFor(selection);
+        if (pairs.length < 2) {
+            elements.setupMessage.textContent = 'This level has no words yet.';
             return;
         }
         state = {
-            cards: buildCards(pairs), byId: new Map(), pairs: PAIRS_PER_ROUND, matched: 0,
+            cards: buildCards(pairs), byId: new Map(), pairs: pairs.length, matched: 0,
             selectedId: null, locked: false, finished: false, startedAt: Date.now(), timerId: null
         };
         state.cards.forEach(card => state.byId.set(card.cardId, card));
         elements.board.replaceChildren(...state.cards.map(cardElement));
         elements.resultOverlay.hidden = true;
-        elements.roundLabel.textContent = groupInfo(selection).label;
+        elements.roundLabel.textContent = selectionLabel(selection);
         elements.message.textContent = 'Tap a word, then tap its picture.';
         showFocus(null);
         elements.setup.hidden = true;
@@ -244,7 +278,7 @@
         if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitWords);
     }
 
-    function backToGroups() {
+    function backToLevels() {
         stopTimer();
         state = null;
         elements.play.hidden = true;
@@ -363,18 +397,35 @@
         const previous = saved.best[selection];
         const isRecord = !previous || elapsed < previous;
         if (isRecord) saved.best[selection] = elapsed;
+
+        const level = Number(selection);
+        const opened = level === saved.unlocked && level < LEVELS.length ? level + 1 : 0;
+        if (opened) saved.unlocked = opened;
         save();
 
         const rounds = totalRounds();
         const badges = Math.floor(rounds / BADGE_EVERY);
-        elements.resultEyebrow.textContent = `${groupInfo(selection).label} · round complete`;
+        elements.resultEyebrow.textContent = `${selectionLabel(selection)} · round complete`;
         elements.resultTitle.textContent = previous ? (isRecord ? 'New best time!' : 'Ten pairs matched!') : 'Your first best time!';
-        elements.resultDetails.textContent = `All ${PAIRS_PER_ROUND} pairs in ${formatTime(elapsed)}.` +
+        elements.resultDetails.textContent = `All ${state.pairs} pairs in ${formatTime(elapsed)}.` +
             (previous && !isRecord ? ` Your best is still ${formatTime(previous)}.` : '') +
             (previous && isRecord ? ` You beat ${formatTime(previous)}.` : '');
-        elements.resultReward.textContent = `⭐ +1 star for finishing · ${rounds} ${rounds === 1 ? 'star' : 'stars'}${badges ? ` · 🏅 ${badges}` : ''}`;
+        elements.resultReward.textContent = `⭐ +1 star for finishing · ${rounds} ${rounds === 1 ? 'star' : 'stars'}${badges ? ` · 🏅 ${badges}` : ''}` +
+            (opened ? ` · 🔓 Level ${opened} unlocked` : '') +
+            (level === LEVELS.length && !opened ? ' · 🏆 Every level done' : '');
         elements.resultOverlay.hidden = false;
         $('next-button').focus();
+    }
+
+    function statRow(label, value, className) {
+        const item = document.createElement('li');
+        item.className = className || 'stat-row';
+        const name = document.createElement('span');
+        name.textContent = label;
+        const bold = document.createElement('b');
+        bold.textContent = value;
+        item.append(name, bold);
+        return item;
     }
 
     function renderStats() {
@@ -389,15 +440,9 @@
         }
         elements.statsDays.replaceChildren(...days.map(({ key, date }, index) => {
             const count = saved.days[key] || 0;
-            const item = document.createElement('li');
             const name = date.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
-            item.className = count ? 'stat-row' : 'stat-row is-empty';
-            const label = document.createElement('span');
-            label.textContent = index === days.length - 1 ? `Today · ${name}` : name;
-            const value = document.createElement('b');
-            value.textContent = `${count} ${count === 1 ? 'round' : 'rounds'}`;
-            item.append(label, value);
-            return item;
+            return statRow(index === days.length - 1 ? `Today · ${name}` : name,
+                `${count} ${count === 1 ? 'round' : 'rounds'}`, count ? 'stat-row' : 'stat-row is-empty');
         }));
 
         const thisWeek = weekStart();
@@ -419,33 +464,39 @@
             `This week: ${current.count} of ${WEEK_TARGET} rounds — ${WEEK_TARGET - current.count} to go`;
         elements.statsWeekFill.style.width = `${Math.min(100, current.count / WEEK_TARGET * 100)}%`;
         elements.statsWeeks.replaceChildren(...weeks.slice().reverse().map(({ start, count, current: isCurrent }) => {
-            const item = document.createElement('li');
-            item.className = 'stat-row';
-            const label = document.createElement('span');
-            label.textContent = isCurrent ? 'This week' : `Week of ${start.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`;
-            const value = document.createElement('b');
-            value.textContent = `${count} / ${WEEK_TARGET}`;
-            item.append(label, value);
-            return item;
+            const label = isCurrent ? 'This week' : `Week of ${start.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`;
+            return statRow(label, `${count} / ${WEEK_TARGET}`);
         }));
+
+        const levelRows = LEVELS.map(level => {
+            const best = saved.best[String(level)];
+            return statRow(`Level ${level}${best ? ` · best ${formatTime(best)}` : ''}`,
+                level <= saved.unlocked ? 'Open' : 'Locked',
+                level <= saved.unlocked ? 'stat-row' : 'stat-row is-empty');
+        });
+        const mixedBest = saved.best[MIXED];
+        levelRows.push(statRow(`Mixed${mixedBest ? ` · best ${formatTime(mixedBest)}` : ''}`,
+            saved.unlocked === 1 ? 'Level 1 only' : `Levels 1–${saved.unlocked}`));
+        const legacy = ['A', 'B'].filter(id => saved.best[id]);
+        if (legacy.length) {
+            levelRows.push(statRow('Earlier group bests (kept for reference)',
+                legacy.map(id => `${id} ${formatTime(saved.best[id])}`).join(' · '),
+                'stat-row is-empty'));
+        }
+        elements.statsLevels.replaceChildren(...levelRows);
+        elements.statsUnlockAll.disabled = saved.unlocked >= LEVELS.length;
+        elements.statsUnlockAll.textContent = saved.unlocked >= LEVELS.length ? 'All levels unlocked' : 'Unlock all levels';
 
         const missed = Object.entries(saved.wrong).sort((a, b) => b[1] - a[1]).slice(0, 6);
         elements.statsMissed.replaceChildren(...(missed.length ? missed.map(([word, count]) => {
             const entry = words.find(item => item.word === word);
-            const item = document.createElement('li');
-            item.className = 'stat-row';
-            const label = document.createElement('span');
-            label.textContent = entry ? `${word} · ${entry.chinese}` : word;
-            const value = document.createElement('b');
-            value.textContent = `${count}×`;
-            item.append(label, value);
-            return item;
+            return statRow(entry ? `${word} · ${entry.chinese}` : word, `${count}×`);
         }) : [Object.assign(document.createElement('li'), { className: 'stat-row is-empty', textContent: 'No misses recorded yet.' })]));
     }
 
-    elements.groupList.addEventListener('click', event => {
-        const button = event.target.closest('[data-group]');
-        if (button) chooseGroup(button.dataset.group);
+    elements.levelList.addEventListener('click', event => {
+        const button = event.target.closest('[data-level]');
+        if (button) chooseLevel(button.dataset.level);
     });
     elements.board.addEventListener('click', event => {
         const button = event.target.closest('.card');
@@ -453,17 +504,24 @@
     });
     elements.start.addEventListener('click', startRound);
     $('restart-button').addEventListener('click', startRound);
-    $('quit-button').addEventListener('click', backToGroups);
-    $('groups-button').addEventListener('click', backToGroups);
+    $('quit-button').addEventListener('click', backToLevels);
+    $('levels-button').addEventListener('click', backToLevels);
     $('next-button').addEventListener('click', startRound);
     $('stats-open').addEventListener('click', () => { renderStats(); elements.statsOverlay.hidden = false; });
     $('stats-close').addEventListener('click', () => { elements.statsOverlay.hidden = true; });
     elements.statsOverlay.addEventListener('click', event => {
         if (event.target === elements.statsOverlay) elements.statsOverlay.hidden = true;
     });
+    elements.statsUnlockAll.addEventListener('click', () => {
+        saved.unlocked = LEVELS.length;
+        save();
+        renderStats();
+        renderSetup();
+    });
     $('stats-reset').addEventListener('click', () => {
         if (!window.confirm('Reset all Word Match progress on this device?')) return;
-        saved = { days: {}, wrong: {}, best: {} };
+        saved = { days: {}, wrong: {}, best: {}, unlocked: 1 };
+        if (selection && selectionLocked(selection)) selection = null;
         save();
         renderStats();
         renderSetup();
@@ -477,16 +535,16 @@
 
     async function boot() {
         try {
-            const response = await fetch('words.json');
+            const response = await fetch('words_levels.json');
             if (!response.ok) throw new Error(String(response.status));
             const raw = await response.json();
-            words = raw.map(([word, chinese, , group]) => ({ word, chinese, group }))
-                .filter(entry => entry.group === 'A' || entry.group === 'B');
+            words = raw.map(([word, chinese, , level]) => ({ word, chinese, level: Number(level) }))
+                .filter(entry => entry.word && entry.chinese && LEVELS.includes(entry.level));
         } catch (_) {
             elements.setupMessage.textContent = 'The word list could not be loaded. Please open the page from the website.';
             return;
         }
-        elements.setupMessage.textContent = 'Choose a group to begin.';
+        elements.setupMessage.textContent = 'Choose a level to begin.';
         renderSetup();
     }
 

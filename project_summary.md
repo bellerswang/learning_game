@@ -16,7 +16,7 @@ Focuses on logical reasoning and arithmetic skills.
 Language and literacy development tools.
 - **Magic Dictionary**: An AI-powered dictionary with definitions, voice synthesis, and visual stickers.
 - **Magic Sentence Lab**: A sentence-building game with 1,600+ phrases and various themes (e.g., Peppa Pig, Bluey).
-- **Word Match**: A timed vocabulary game where ten English words are matched to their pictures, with gentle hints, a personal best per word group, and a grown-ups progress view.
+- **Word Match**: A timed vocabulary game where ten English words are matched to their pictures across six levels of ten words, with gentle hints, level-by-level unlocking, a personal best per level, and a grown-ups progress view.
 
 ### 🎨 Just for Fun
 Engaging interactive experiences for recreation.

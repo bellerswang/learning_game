@@ -11,7 +11,7 @@
     <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
     <title>Word Match · Magic Learning Toolbox</title>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="word-match.css?v=2">
+    <link rel="stylesheet" href="word-match.css?v=3">
 </head>
 <body>
     <main class="app-shell">
@@ -23,18 +23,31 @@
 
         <section class="setup-screen" id="setup-screen" aria-labelledby="setup-title">
             <div class="intro">
-                <p class="eyebrow">Words &amp; pictures</p>
-                <h1 id="setup-title">Tap a word.<br><span>Then tap its picture.</span></h1>
-                <p class="lead">Ten pairs each round, from six levels of ten words. Nothing here can go wrong: a wobbly card only means “look again”, and every round you finish earns a star.</p>
+                <p class="eyebrow">320+ words · 10 topics · 5 modes</p>
+                <h1 id="setup-title">Read, match,<br><span>and level up your words.</span></h1>
+                <p class="lead">Build vocabulary with opposites, English clues, sentence puzzles and extra decoys — plus a classic photo warm-up. No mistakes spoiled on your first try, and 0 mistakes earns 3 stars.</p>
             </div>
 
             <div class="setup-panel">
-                <h2 class="panel-title">Choose your level</h2>
-                <div class="level-list" id="level-list" role="group" aria-label="Word level"></div>
+                <h2 class="panel-title">1. Pick a mode</h2>
+                <div class="mode-list" id="mode-list" role="group" aria-label="Game mode"></div>
+
+                <div class="difficulty-row" id="difficulty-row">
+                    <h2 class="panel-title panel-title--sub">2. Difficulty</h2>
+                    <div class="diff-list" id="difficulty-list" role="group" aria-label="Difficulty"></div>
+                </div>
+
+                <div class="topic-section" id="topic-section">
+                    <h2 class="panel-title panel-title--sub" id="topic-title">3. Choose a topic pack</h2>
+                    <div class="level-list" id="topic-list" role="group" aria-label="Topic pack"></div>
+                </div>
+
                 <button class="primary-button start-button" id="start-button" type="button" disabled>Start round <span aria-hidden="true">→</span></button>
+
                 <div class="reward-shelf">
-                    <p class="reward-line" id="reward-line">⭐ 0</p>
-                    <p class="reward-note" id="reward-note">Finish a round to earn your first star.</p>
+                    <p class="reward-line" id="reward-line">⭐ 0 stars</p>
+                    <p class="reward-note" id="reward-note">Finish a round with 0 mistakes to earn 3 stars!</p>
+                    <p class="mastery-line" id="mastery-line">Loading word bank…</p>
                 </div>
                 <p class="setup-message" id="setup-message" role="status" aria-live="polite">Loading words…</p>
             </div>
@@ -44,31 +57,61 @@
 
         <section class="play-screen" id="play-screen" aria-label="Word Match board" hidden>
             <div class="play-topline">
-                <button class="text-button" id="quit-button" type="button">← Levels</button>
-                <span class="round-label" id="round-label">Level 1</span>
-                <button class="text-button" id="restart-button" type="button">↻ New round</button>
+                <button class="text-button" id="quit-button" type="button">← Topics</button>
+                <div class="round-title-group">
+                    <span class="round-label" id="round-label">All Topics</span>
+                    <span class="mode-badge" id="mode-badge">EN–中</span>
+                </div>
+                <button class="text-button" id="restart-button" type="button">↻ New</button>
             </div>
+
             <div class="hud">
                 <div class="hud-pill"><span>Time</span><strong id="time">0:00</strong></div>
-                <div class="hud-pill"><span>Pairs</span><strong id="pairs">0 / 10</strong></div>
-                <div class="hud-pill"><span>Best</span><strong id="best">–</strong></div>
+                <div class="hud-pill"><span id="pairs-label">Pairs</span><strong id="pairs">0 / 8</strong></div>
+                <div class="hud-pill"><span>Mistakes</span><strong id="mistakes">0</strong></div>
+                <div class="hud-pill"><span>Streak</span><strong id="streak">0</strong></div>
             </div>
-            <div class="board" id="board" role="group" aria-label="Word and picture cards"></div>
-            <p class="focus-bar" id="focus" aria-live="polite"></p>
-            <p class="game-message" id="game-message" role="status" aria-live="polite">Tap a word to begin.</p>
+
+            <!-- Two-column text match area (EN-ZH, Opposites, Clue) -->
+            <div class="match-area" id="match-area" hidden>
+                <div class="match-col" id="col-left" role="group" aria-label="English words"></div>
+                <div class="match-col" id="col-right" role="group" aria-label="Matches"></div>
+            </div>
+
+            <!-- Classic picture warm-up board -->
+            <div class="board" id="pic-board" role="group" aria-label="Word and picture cards" hidden></div>
+
+            <!-- Sentence gap-fill area -->
+            <div class="gap-area" id="gap-area" hidden>
+                <p class="gap-progress" id="gap-progress">Sentence 1 of 10</p>
+                <div class="gap-card">
+                    <p class="gap-sentence" id="gap-sentence"></p>
+                    <div class="gap-tools">
+                        <button class="small-pill" id="gap-speak" type="button">🔊 Read aloud</button>
+                        <button class="small-pill" id="gap-hint-btn" type="button">💡 Hint</button>
+                    </div>
+                    <p class="gap-hint" id="gap-hint" hidden></p>
+                </div>
+                <div class="gap-choices" id="gap-choices" role="group" aria-label="Answer choices"></div>
+            </div>
+
+            <p class="focus-bar" id="focus" data-kind="none" aria-live="polite"></p>
+            <p class="game-message" id="game-message" role="status" aria-live="polite"></p>
         </section>
     </main>
 
     <div class="overlay" id="result-overlay" hidden>
         <section class="dialog result-dialog" role="dialog" aria-modal="true" aria-labelledby="result-title">
-            <div class="dialog-art" aria-hidden="true">🌟</div>
+            <div class="dialog-art" id="result-art" aria-hidden="true">🌟</div>
             <p class="eyebrow" id="result-eyebrow">Round complete</p>
-            <h2 id="result-title">All matched!</h2>
+            <h2 id="result-title">Great work!</h2>
+            <p class="result-stars" id="result-stars" aria-label="Star rating">⭐⭐⭐</p>
             <p id="result-details"></p>
             <p class="reward-note result-reward" id="result-reward"></p>
             <div class="dialog-actions">
+                <button class="review-button" id="review-button" type="button" hidden>Review missed words →</button>
                 <button class="primary-button" id="next-button" type="button">Play again →</button>
-                <button class="plain-button" id="levels-button" type="button">Change level</button>
+                <button class="plain-button" id="levels-button" type="button">Change topic / mode</button>
             </div>
         </section>
     </div>
@@ -83,10 +126,7 @@
                 <button class="plain-button small-button" id="stats-close" type="button">Close</button>
             </div>
             <p class="stats-total" id="stats-total">0 rounds finished</p>
-
-            <h3>Levels</h3>
-            <ul class="stat-list" id="stats-levels"></ul>
-            <button class="plain-button small-button unlock-button" id="stats-unlock-all" type="button">Unlock all levels</button>
+            <p class="stats-mastery" id="stats-mastery">New word bank: 0 / 0 seen</p>
 
             <h3>Rounds per day</h3>
             <ul class="stat-list" id="stats-days"></ul>
@@ -103,6 +143,6 @@
         </section>
     </div>
 
-    <script src="word-match.js?v=2"></script>
+    <script src="word-match.js?v=3"></script>
 </body>
 </html>

@@ -1229,6 +1229,9 @@
         el.nextBtn.textContent = state.isReview ? 'New normal round →' : 'Play again →';
         el.resultOverlay.hidden = false;
         el.nextBtn.focus();
+        if (window.PetRewards) {
+            window.PetRewards.awardRound('word-match', 'Word Match round');
+        }
     }
 
     function backToSetup() {

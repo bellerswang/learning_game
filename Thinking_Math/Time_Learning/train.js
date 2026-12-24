@@ -355,6 +355,7 @@
     if (level < MAX_LEVEL) progress.unlocked = Math.max(progress.unlocked, level + 1);
     delete progress.runs[level];
     save(); ticket(); renderTabs(); showOnly("summary");
+    if (window.PetRewards) window.PetRewards.awardRound("time-monster", "Time Monster stop");
     const summary = $("summary");
     summary.replaceChildren();
     const heading = document.createElement("h2"), detail = document.createElement("p"), next = document.createElement("p"), actions = document.createElement("div");

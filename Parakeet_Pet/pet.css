@@ -1,0 +1,331 @@
+.pet-page {
+    background:
+        radial-gradient(circle at top right, rgba(255, 237, 213, 0.95), transparent 24rem),
+        var(--cream);
+    overflow-x: hidden;
+}
+
+.pet-main {
+    display: grid;
+    gap: 1rem;
+}
+
+.mute-toggle,
+.rename-btn,
+.care-btn,
+.jump-card,
+.file-label,
+.parent-drawer summary {
+    min-width: var(--tap-min);
+    min-height: var(--tap-min);
+}
+
+.mute-toggle {
+    justify-self: end;
+    padding: 0.4rem 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--paper);
+    color: var(--ink);
+    font-weight: 700;
+}
+
+.pet-hero,
+.stage-card,
+.jump-block,
+.parent-drawer {
+    padding: 0.95rem;
+    border: 1px solid var(--line);
+    border-radius: 1.4rem;
+    background: color-mix(in srgb, var(--paper) 90%, white);
+    box-shadow: var(--shadow);
+}
+
+.pet-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.eyebrow {
+    margin: 0;
+    color: var(--muted);
+    font-size: 1rem;
+}
+
+.pet-hero h2,
+.jump-block h2 {
+    margin: 0.15rem 0 0;
+    font-size: clamp(1.5rem, 4vw, 2rem);
+}
+
+.rename-btn {
+    padding: 0.45rem 0.9rem;
+    border: 0;
+    border-radius: 999px;
+    background: #efe7d6;
+    color: var(--ink);
+    font-weight: 700;
+}
+
+.stat-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.6rem;
+    margin-top: 0.9rem;
+}
+
+.stat-card {
+    display: grid;
+    gap: 0.2rem;
+    padding: 0.7rem;
+    border-radius: 1rem;
+    background: #fff7ed;
+}
+
+.stat-card span,
+.stat-card small,
+.jump-block p,
+.parent-drawer p,
+.backup-status {
+    color: var(--muted);
+}
+
+.stat-card strong {
+    font-size: 1.25rem;
+}
+
+.xp-track {
+    height: 0.55rem;
+    overflow: hidden;
+    border-radius: 999px;
+    background: #eadfcb;
+}
+
+.xp-track i {
+    display: block;
+    width: 0;
+    height: 100%;
+    background: linear-gradient(90deg, #2e8b6e, #7dcea0);
+}
+
+.sync-pill {
+    margin: 0.75rem 0 0;
+    color: var(--muted);
+    font-size: 1rem;
+}
+
+.stage-card {
+    position: relative;
+    overflow: hidden;
+    min-height: 18rem;
+    padding: 0 0 0.9rem;
+    background: #f7f3ea;
+}
+
+.stage-bg {
+    display: block;
+    width: 100%;
+    height: 11.5rem;
+    object-fit: cover;
+}
+
+.pet-hit {
+    display: block;
+    width: min(52vw, 12.5rem);
+    margin: -2.6rem auto 0;
+    padding: 0.35rem;
+    border: 0;
+    border-radius: 1.6rem;
+    background: #f7f3ea;
+}
+
+.pet-sprite {
+    display: block;
+    width: 100%;
+    height: auto;
+    background: #f7f3ea;
+    transform-origin: 50% 80%;
+}
+
+.pet-sprite.is-bouncing {
+    animation: jelly-bounce 0.55s ease;
+}
+
+@keyframes jelly-bounce {
+    0% { transform: scale(1, 1); }
+    30% { transform: scale(1.12, 0.88); }
+    55% { transform: scale(0.94, 1.08); }
+    75% { transform: scale(1.04, 0.96); }
+    100% { transform: scale(1, 1); }
+}
+
+.speech-bubble {
+    position: relative;
+    z-index: 1;
+    margin: 0.4rem 0.9rem 0;
+    padding: 0.75rem 0.9rem;
+    border-radius: 1.1rem;
+    background: rgba(255, 254, 250, 0.94);
+    color: var(--ink);
+    font-weight: 600;
+    box-shadow: var(--shadow);
+}
+
+.action-grid,
+.jump-grid,
+.parent-actions,
+.rename-actions {
+    display: grid;
+    gap: 0.7rem;
+}
+
+.action-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.care-btn,
+.jump-card,
+.file-label {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.8rem 0.9rem;
+    border: 0;
+    border-radius: 1.1rem;
+    background: #2aa8a0;
+    color: white;
+    font-weight: 700;
+    text-align: center;
+    text-decoration: none;
+}
+
+.checkin-btn {
+    grid-column: 1 / -1;
+    background: #d75c47;
+}
+
+.jump-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 0.8rem;
+}
+
+.jump-card {
+    background: #3f7fd6;
+}
+
+.parent-drawer summary {
+    cursor: pointer;
+    font-weight: 700;
+}
+
+.parent-drawer[open] summary {
+    margin-bottom: 0.6rem;
+}
+
+.file-label {
+    background: #7c3aed;
+}
+
+
+.rename-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 35;
+    display: grid;
+    place-items: center;
+    padding: 1rem;
+    background: rgba(32, 52, 65, 0.45);
+}
+
+.rename-modal {
+    width: min(100%, 24rem);
+    padding: 1.1rem;
+    border-radius: 1.3rem;
+    background: var(--paper);
+    box-shadow: var(--shadow);
+}
+
+.rename-modal h2,
+.rename-modal label {
+    display: block;
+    margin: 0 0 0.6rem;
+}
+
+.rename-modal input {
+    width: 100%;
+    min-height: var(--btn-min);
+    margin-bottom: 0.8rem;
+    padding: 0.6rem 0.8rem;
+    border: 1px solid var(--line);
+    border-radius: 0.9rem;
+    font: inherit;
+}
+
+@media (max-width: 599px) {
+    .stat-row {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .stat-card {
+        padding: 0.5rem;
+    }
+
+    .stat-card strong {
+        font-size: 1.05rem;
+    }
+
+    .stage-bg {
+        height: 9.5rem;
+    }
+
+    .pet-hit {
+        width: min(48vw, 11.5rem);
+    }
+}
+
+@media (min-width: 600px) {
+    .jump-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .stage-bg {
+        height: 12.5rem;
+    }
+
+    .pet-hit {
+        width: min(28vw, 13rem);
+    }
+}
+
+@media (min-width: 1024px) {
+    .pet-main {
+        grid-template-columns: minmax(0, 1.15fr) minmax(18rem, 0.85fr);
+        align-items: start;
+    }
+
+    .pet-hero,
+    .jump-block,
+    .parent-drawer {
+        grid-column: 1 / -1;
+    }
+
+    .stage-bg {
+        height: 9.5rem;
+    }
+
+    .pet-hit {
+        width: 11.5rem;
+        margin-top: -2.2rem;
+    }
+
+    .action-grid {
+        grid-template-columns: 1fr;
+        align-content: start;
+    }
+
+    .checkin-btn {
+        grid-column: auto;
+    }
+}

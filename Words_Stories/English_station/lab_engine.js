@@ -1143,6 +1143,9 @@ function handleCorrect() {
     }
 
     saveUserState();
+    if (window.PetRewards) {
+        window.PetRewards.awardRound('sentence-lab', 'Sentence Lab tile');
+    }
 
     // Build sentence text
     const sentenceText = getSentenceFromStrip().map(w => w.text).join(' ');

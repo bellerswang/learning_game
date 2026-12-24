@@ -1,25 +1,23 @@
 document.addEventListener('DOMContentLoaded', () => {
   const el = {
     body: document.body,
-    practiceScreen: document.getElementById('practice-screen'),
-    questionPanel: document.querySelector('.question-panel'),
-    summaryPanel: document.getElementById('summary-panel'),
-    progressLabel: document.getElementById('progress-label'),
-    scoreLabel: document.getElementById('score-label'),
+    picker: document.getElementById('picker-screen'),
+    practice: document.getElementById('practice-screen'),
+    summary: document.getElementById('summary-panel'),
     domainPill: document.getElementById('domain-pill'),
     skillPill: document.getElementById('skill-pill'),
-    questionTitle: document.getElementById('question-title'),
     prompt: document.getElementById('question-prompt'),
+    visual: document.getElementById('visual-stage'),
     form: document.getElementById('answer-form'),
     answerInput: document.getElementById('answer-input'),
     submitBtn: document.getElementById('submit-answer'),
+    choiceRow: document.getElementById('choice-row'),
     feedback: document.getElementById('feedback'),
     nextBtn: document.getElementById('next-question'),
     restartBtn: document.getElementById('restart-session'),
     playAgainBtn: document.getElementById('play-again'),
     summaryScore: document.getElementById('summary-score'),
-    strengthList: document.getElementById('strength-list'),
-    weaknessList: document.getElementById('weakness-list'),
+    summaryNote: document.getElementById('summary-note'),
     drawerToggle: document.getElementById('drawer-toggle'),
     drawerToggleText: document.querySelector('#drawer-toggle span:first-child'),
     clearWorking: document.getElementById('clear-working'),
@@ -29,357 +27,276 @@ document.addEventListener('DOMContentLoaded', () => {
     spawnBtns: document.querySelectorAll('.spawn-btn'),
     resultBoxBtn: document.getElementById('btn-result-box'),
     subtractHint: document.getElementById('subtract-hint'),
-    targetTotal: document.getElementById('target-total'),
-    knownPart: document.getElementById('known-part'),
-    missingPart: document.getElementById('missing-part'),
-    targetFrame: document.getElementById('target-frame'),
-    targetHint: document.getElementById('target-hint'),
     numberLineCanvas: document.getElementById('numberLineCanvas'),
     lineControls: document.querySelector('.line-controls'),
     lineReset: document.getElementById('line-reset'),
+    barWhole: document.getElementById('bar-whole'),
+    barPartA: document.getElementById('bar-part-a'),
+    barPartB: document.getElementById('bar-part-b'),
+    barHint: document.getElementById('bar-hint'),
+    fractionScratch: document.getElementById('fraction-scratch'),
   };
 
-  const domainLabels = {
-    NPV: 'Number & Place Value',
-    AS: 'Addition & Subtraction',
-  };
-
-  const skillLabels = {
-    base_ten: 'Tens and ones',
-    number_bonds_20: 'Number bonds to 20',
-    add_tens: 'Add tens',
-    subtract_tens: 'Subtract tens',
-    two_digit_plus_one_digit: 'Two-digit + one-digit',
-    two_digit_minus_one_digit: 'Two-digit - one-digit',
-    missing_number: 'Missing number',
-    related_facts_100: 'Number bonds to 100',
-    bridge_ten_addition: 'Bridge through ten',
-  };
-
-  const adviceBySkill = {
-    base_ten: 'Build the tens first, then add the ones.',
-    number_bonds_20: 'Look at the whole, then count the empty spaces to find the missing part.',
-    add_tens: 'Use rods first. The ones stay the same when you add tens.',
-    subtract_tens: 'Cross out rods first. The ones stay the same when you subtract tens.',
-    two_digit_plus_one_digit: 'Build the first number, add the ones, and fuse 10 dots into a rod if needed.',
-    two_digit_minus_one_digit: 'Build the first number, then cross out the ones you take away.',
-    missing_number: 'Use the make-target frame: the empty spaces show the missing part.',
-    related_facts_100: 'Think in tens: 30 and 70 make 100, just like 3 and 7 make 10.',
-    bridge_ten_addition: 'Make the next ten first, then add what is left.',
-  };
-
-  const sessionState = {
-    questions: [],
-    currentIndex: 0,
-    results: [],
-    submitted: false,
-  };
-
-  const scratchState = {
-    zIndex: 10,
-    spawnRow: { rod: 0, dot: 0 },
-    dragged: null,
-    offsetX: 0,
-    offsetY: 0,
-    downX: 0,
-    downY: 0,
-    longPressTimer: null,
-    lineValue: 0,
-  };
-
+  const session = { topic: 'add', questions: [], index: 0, results: [], submitted: false, stars: 0 };
+  const scratch = { z: 10, spawn: { hundred: 0, rod: 0, dot: 0 }, dragged: null, ox: 0, oy: 0, dx: 0, dy: 0, hold: null, line: 0 };
   const R = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
   const pick = (items) => items[Math.floor(Math.random() * items.length)];
-
-  function makeQuestion(id, domain, skill, template, prompt, answer, support, data = {}) {
-    return {
-      id,
-      domain,
-      skill,
-      template,
-      interaction: 'numeric_input',
-      prompt,
-      answer,
-      marking: { type: 'exact_number' },
-      support,
-      data,
-    };
-  }
-
-  const questionBank = {
-    generateSession() {
-      const q = [];
-
-      const tens = R(2, 8);
-      const ones = R(1, 9);
-      q.push(makeQuestion(
-        'NPV_BASE_TEN_001',
-        'NPV',
-        'base_ten',
-        'expanded_form',
-        `${tens * 10} + ${ones} =`,
-        tens * 10 + ones,
-        ['blocks']
-      ));
-
-      const bondA = R(4, 16);
-      q.push(makeQuestion(
-        'AS_BOND_20_001',
-        'AS',
-        'number_bonds_20',
-        'a_plus_blank_equals_20',
-        `${bondA} + ? = 20`,
-        20 - bondA,
-        ['make_target', 'bar_model'],
-        { whole: 20, known: bondA, missingPosition: 'right_addend' }
-      ));
-
-      const addTenA = R(21, 69);
-      const addTenB = pick([10, 20, 30]);
-      q.push(makeQuestion(
-        'AS_ADD_TENS_001',
-        'AS',
-        'add_tens',
-        'two_digit_plus_tens',
-        `${addTenA} + ${addTenB} =`,
-        addTenA + addTenB,
-        ['blocks', 'number_line']
-      ));
-
-      const subTenB = pick([10, 20, 30]);
-      const subTenA = R(5, 8) * 10 + R(1, 9);
-      q.push(makeQuestion(
-        'AS_SUB_TENS_001',
-        'AS',
-        'subtract_tens',
-        'two_digit_minus_tens',
-        `${subTenA} - ${subTenB} =`,
-        subTenA - subTenB,
-        ['blocks', 'number_line']
-      ));
-
-      const addA = R(21, 68);
-      const addB = R(1, Math.min(9, 99 - addA));
-      q.push(makeQuestion(
-        'AS_ADD_2D_1D_001',
-        'AS',
-        'two_digit_plus_one_digit',
-        'a_plus_b',
-        `${addA} + ${addB} =`,
-        addA + addB,
-        ['blocks', 'number_line']
-      ));
-
-      const missingTotal = R(30, 75);
-      const missingPart = R(7, 24);
-      q.push(makeQuestion(
-        'AS_MISSING_001',
-        'AS',
-        'missing_number',
-        'a_plus_blank_equals_b',
-        `${missingTotal - missingPart} + ? = ${missingTotal}`,
-        missingPart,
-        ['make_target', 'bar_model'],
-        { whole: missingTotal, known: missingTotal - missingPart, missingPosition: 'right_addend' }
-      ));
-
-      const subA = R(32, 85);
-      const maxSub = Math.min(9, subA - 10);
-      const subB = R(1, maxSub);
-      q.push(makeQuestion(
-        'AS_SUB_2D_1D_001',
-        'AS',
-        'two_digit_minus_one_digit',
-        'a_minus_b',
-        `${subA} - ${subB} =`,
-        subA - subB,
-        ['blocks', 'number_line']
-      ));
-
-      const factA = pick([10, 20, 30, 40, 50, 60, 70, 80, 90]);
-      q.push(makeQuestion(
-        'AS_BOND_100_001',
-        'AS',
-        'related_facts_100',
-        'tens_plus_blank_equals_100',
-        `${factA} + ? = 100`,
-        100 - factA,
-        ['make_target', 'bar_model'],
-        { whole: 100, known: factA, missingPosition: 'right_addend' }
-      ));
-
-      const bridgeA = pick([28, 29, 38, 39, 47, 48, 58, 69]);
-      const toNextTen = 10 - (bridgeA % 10);
-      const bridgeB = R(toNextTen + 1, 9);
-      q.push(makeQuestion(
-        'AS_BRIDGE_10_001',
-        'AS',
-        'bridge_ten_addition',
-        'a_plus_b_bridge_ten',
-        `${bridgeA} + ${bridgeB} =`,
-        bridgeA + bridgeB,
-        ['blocks', 'number_line']
-      ));
-
-      const hardTotal = 100;
-      const hardA = pick([25, 35, 45, 55, 65, 75]);
-      q.push(makeQuestion(
-        'AS_MISSING_100_001',
-        'AS',
-        'missing_number',
-        'a_plus_blank_equals_100',
-        `${hardA} + ? = ${hardTotal}`,
-        hardTotal - hardA,
-        ['make_target', 'bar_model'],
-        { whole: hardTotal, known: hardA, missingPosition: 'right_addend' }
-      ));
-
-      return q;
-    },
+  const shuffle = (items) => {
+    const copy = [...items];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
   };
 
-  function startSession() {
-    sessionState.questions = questionBank.generateSession();
-    sessionState.currentIndex = 0;
-    sessionState.results = [];
-    sessionState.submitted = false;
-    el.summaryPanel.classList.add('hidden');
-    el.questionPanel.classList.remove('hidden');
-    renderQuestion();
-    scratchpad.clearAll();
+  function q(partial) {
+    return { interaction: 'text', support: ['blocks'], data: {}, ...partial };
   }
 
-  function currentQuestion() {
-    return sessionState.questions[sessionState.currentIndex];
+  function threeDigit(regroup, subtract) {
+    let a = R(215, 786);
+    let b = R(124, 398);
+    if (subtract) {
+      if (b >= a) [a, b] = [b + 120, a];
+      if (regroup) {
+        a = R(4, 8) * 100 + R(0, 4) * 10 + R(0, 4);
+        b = R(1, 3) * 100 + R(5, 9) * 10 + R(5, 9);
+        if (b >= a) a += 200;
+      } else {
+        a = R(4, 8) * 100 + R(5, 9) * 10 + R(5, 9);
+        b = R(1, 3) * 100 + R(1, 4) * 10 + R(1, 4);
+      }
+      return q({
+        domain: 'Subtraction',
+        skill: regroup ? 'Borrowing' : '3-digit subtract',
+        prompt: `${a} − ${b} =`,
+        answer: String(a - b),
+        support: ['blocks', 'number-line'],
+        data: { whole: a, partA: b, partB: a - b, hint: 'Take away the hundreds, then tens, then ones. Borrow if a digit is too small.' },
+      });
+    }
+    if (regroup) {
+      a = R(2, 5) * 100 + R(5, 9) * 10 + R(5, 9);
+      b = R(1, 3) * 100 + R(5, 9) * 10 + R(5, 9);
+    } else {
+      a = R(2, 5) * 100 + R(1, 4) * 10 + R(1, 4);
+      b = R(1, 3) * 100 + R(1, 4) * 10 + R(1, 4);
+    }
+    return q({
+      domain: 'Addition',
+      skill: regroup ? 'Carrying' : '3-digit add',
+      prompt: `${a} + ${b} =`,
+      answer: String(a + b),
+      support: ['blocks', 'number-line'],
+      data: { whole: a + b, partA: a, partB: b, hint: 'Add ones, then tens, then hundreds. Carry 1 when a column makes 10 or more.' },
+    });
+  }
+
+  function storyQuestion() {
+    const kind = pick(['add', 'sub', 'compare']);
+    if (kind === 'add') {
+      const a = R(126, 348);
+      const b = R(115, 276);
+      return q({
+        domain: 'Word problem 应用题',
+        skill: 'Bar model add',
+        prompt: `Mia has ${a} stickers. She gets ${b} more. How many stickers now?`,
+        answer: String(a + b),
+        support: ['bar-model', 'blocks'],
+        data: { whole: '?', partA: a, partB: b, hint: 'The whole bar is the total. Add the two parts.' },
+      });
+    }
+    if (kind === 'sub') {
+      const whole = R(320, 680);
+      const gone = R(115, 248);
+      return q({
+        domain: 'Word problem 应用题',
+        skill: 'Bar model subtract',
+        prompt: `There are ${whole} children in the hall. ${gone} go outside. How many stay inside?`,
+        answer: String(whole - gone),
+        support: ['bar-model', 'blocks'],
+        data: { whole, partA: gone, partB: '?', hint: 'The whole is known. One part is gone. Find the missing part.' },
+      });
+    }
+    const a = R(240, 410);
+    const extra = R(35, 96);
+    return q({
+      domain: 'Word problem 应用题',
+      skill: 'Bar model compare',
+      prompt: `Leo has ${a} cards. Ava has ${extra} more than Leo. How many cards does Ava have?`,
+      answer: String(a + extra),
+      support: ['bar-model'],
+      data: { whole: a + extra, partA: a, partB: extra, hint: 'Draw Leo first, then add the extra piece for Ava.' },
+    });
+  }
+
+  function fractionVisual(num, den, shape) {
+    if (shape === 'circle') {
+      const fill = `${(num / den) * 100}%`;
+      return `<div class="frac-card"><div class="frac-circle" style="--fill:${fill}" aria-hidden="true"></div><strong>${num}/${den}</strong></div>`;
+    }
+    const bits = Array.from({ length: den }, (_, i) => `<span class="${i < num ? 'on' : ''}"></span>`).join('');
+    return `<div class="frac-card"><div class="frac-bar">${bits}</div><strong>${num}/${den}</strong></div>`;
+  }
+
+  function fractionQuestion() {
+    const kind = pick(['read', 'unit', 'compare']);
+    const den = pick([2, 3, 4, 5, 8]);
+    if (kind === 'read') {
+      const num = pick([1, den === 2 ? 1 : R(1, den - 1)]);
+      const answer = `${num}/${den}`;
+      const choices = shuffle([answer, `1/${den === 8 ? 4 : den + 1}`, `${Math.min(num + 1, den)}/${den}`, `${num}/${den === 2 ? 4 : den - 1 || 3}`]).filter((v, i, arr) => arr.indexOf(v) === i).slice(0, 4);
+      if (!choices.includes(answer)) choices[0] = answer;
+      return q({
+        domain: 'Fractions 分数',
+        skill: 'Read a fraction',
+        interaction: 'choice',
+        prompt: 'What fraction is shaded?',
+        answer,
+        choices: shuffle(choices),
+        support: ['fractions'],
+        data: { visuals: [fractionVisual(num, den, pick(['bar', 'circle']))], hint: 'The bottom number is how many equal parts. The top number is how many are shaded.' },
+      });
+    }
+    if (kind === 'unit') {
+      const answer = `1/${den}`;
+      const choices = shuffle([answer, `1/${den === 2 ? 4 : 2}`, `${den}/1`, `1/${den === 8 ? 5 : 8}`]);
+      return q({
+        domain: 'Fractions 分数',
+        skill: 'Unit fraction',
+        interaction: 'choice',
+        prompt: `A cake is cut into ${den} equal slices. What fraction is one slice?`,
+        answer,
+        choices,
+        support: ['fractions'],
+        data: { visuals: [fractionVisual(1, den, 'bar')], hint: 'One equal part is a unit fraction: 1 over the number of parts.' },
+      });
+    }
+    const leftDen = pick([2, 3, 4]);
+    const rightDen = leftDen === 2 ? 4 : leftDen + 2;
+    const answer = `1/${leftDen}`;
+    return q({
+      domain: 'Fractions 分数',
+      skill: 'Compare fractions',
+      interaction: 'choice',
+      prompt: `Which unit fraction is larger: 1/${leftDen} or 1/${rightDen}?`,
+      answer,
+      choices: shuffle([`1/${leftDen}`, `1/${rightDen}`, 'They are equal']),
+      support: ['fractions'],
+      data: {
+        visuals: [fractionVisual(1, leftDen, 'bar'), fractionVisual(1, rightDen, 'bar')],
+        hint: 'When the whole is the same, fewer equal parts means each part is bigger.',
+      },
+    });
+  }
+
+  function makeSession(topic) {
+    if (topic === 'add') return [threeDigit(false, false), threeDigit(true, false), threeDigit(true, false), threeDigit(false, false), threeDigit(true, false), threeDigit(true, false)];
+    if (topic === 'subtract') return [threeDigit(false, true), threeDigit(true, true), threeDigit(true, true), threeDigit(false, true), threeDigit(true, true), threeDigit(true, true)];
+    if (topic === 'stories') return [storyQuestion(), storyQuestion(), storyQuestion(), storyQuestion(), storyQuestion(), storyQuestion()];
+    return [fractionQuestion(), fractionQuestion(), fractionQuestion(), fractionQuestion(), fractionQuestion(), fractionQuestion()];
+  }
+
+  function show(screen) {
+    el.picker.hidden = screen !== 'picker';
+    el.practice.hidden = screen !== 'practice';
+    el.summary.hidden = screen !== 'summary';
+    if (window.LearningShell) {
+      window.LearningShell.setPlaying(screen === 'practice');
+      window.LearningShell.setProgress(`⭐ ${session.stars}`);
+    }
+  }
+
+  function current() {
+    return session.questions[session.index];
   }
 
   function renderQuestion() {
-    const q = currentQuestion();
-    sessionState.submitted = false;
-
-    el.progressLabel.textContent = `Question ${sessionState.currentIndex + 1} / ${sessionState.questions.length}`;
-    el.scoreLabel.textContent = `${sessionState.results.filter((r) => r.isCorrect).length} correct`;
-    el.domainPill.textContent = domainLabels[q.domain] || q.domain;
-    el.skillPill.textContent = skillLabels[q.skill] || q.skill;
-    el.questionTitle.textContent = 'Work it out';
-    el.prompt.textContent = q.prompt;
+    const item = current();
+    session.submitted = false;
+    el.domainPill.textContent = item.domain;
+    el.skillPill.textContent = item.skill;
+    el.prompt.textContent = item.prompt;
+    el.prompt.dataset.answer = item.answer;
+    el.feedback.textContent = item.data.hint || 'Use the scratchpad if you want to build it out.';
+    el.feedback.className = 'feedback';
+    el.nextBtn.disabled = true;
+    el.choiceRow.hidden = item.interaction !== 'choice';
+    el.form.hidden = item.interaction === 'choice';
     el.answerInput.value = '';
     el.answerInput.disabled = false;
     el.submitBtn.disabled = false;
-    el.nextBtn.disabled = true;
-    el.feedback.textContent = 'Use the scratchpad if you want to build it out.';
-    el.feedback.className = 'feedback';
-    setSuggestedTool(q.support[0]);
-    scratchpad.updateForQuestion(q);
-    setTimeout(() => el.answerInput.focus(), 80);
-  }
-
-  function markCurrentQuestion() {
-    const q = currentQuestion();
-    const raw = el.answerInput.value.trim();
-    if (!raw) {
-      el.feedback.textContent = 'Pop an answer in when you are ready. You can use the blocks first.';
-      el.feedback.className = 'feedback incorrect';
-      return;
+    el.choiceRow.replaceChildren();
+    if (item.interaction === 'choice') {
+      item.choices.forEach((choice) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'choice-btn';
+        btn.textContent = choice;
+        btn.addEventListener('click', () => mark(choice));
+        el.choiceRow.append(btn);
+      });
     }
-
-    const numeric = Number(raw);
-    if (!Number.isFinite(numeric)) {
-      el.feedback.textContent = 'This one needs a number answer.';
-      el.feedback.className = 'feedback incorrect';
-      return;
-    }
-
-    const isCorrect = numeric === q.answer;
-    sessionState.submitted = true;
-    sessionState.results.push({
-      questionId: q.id,
-      domain: q.domain,
-      skill: q.skill,
-      prompt: q.prompt,
-      answer: q.answer,
-      userAnswer: numeric,
-      isCorrect,
-    });
-
-    el.answerInput.disabled = true;
-    el.submitBtn.disabled = true;
-    el.nextBtn.disabled = false;
-    el.scoreLabel.textContent = `${sessionState.results.filter((r) => r.isCorrect).length} correct`;
-
-    if (isCorrect) {
-      el.feedback.textContent = 'Good thinking. That answer is correct.';
-      el.feedback.className = 'feedback correct';
+    if (item.data.visuals) {
+      el.visual.hidden = false;
+      el.visual.innerHTML = `<div class="frac-pair">${item.data.visuals.join('')}</div>`;
     } else {
-      el.feedback.textContent = `Try again next time. The answer is ${q.answer}. ${adviceBySkill[q.skill] || 'The blocks can help you check the steps.'}`;
-      el.feedback.className = 'feedback incorrect';
+      el.visual.hidden = true;
+      el.visual.replaceChildren();
     }
+    scratchpad.updateForQuestion(item);
+    el.subtractHint.classList.toggle('hidden', !/subtract|−|borrowing/i.test(`${item.skill} ${item.prompt}`));
   }
 
-  function goNext() {
-    if (!sessionState.submitted) return;
-    if (sessionState.currentIndex + 1 >= sessionState.questions.length) {
-      renderSummary();
-      return;
-    }
-    sessionState.currentIndex++;
+  function startSession(topic) {
+    session.topic = topic || session.topic;
+    session.questions = makeSession(session.topic);
+    session.index = 0;
+    session.results = [];
+    show('practice');
     renderQuestion();
     scratchpad.clearAll();
   }
 
-  function renderSummary() {
-    const total = sessionState.questions.length;
-    const correct = sessionState.results.filter((r) => r.isCorrect).length;
-    const bySkill = new Map();
-
-    sessionState.results.forEach((result) => {
-      const item = bySkill.get(result.skill) || { attempts: 0, correct: 0 };
-      item.attempts++;
-      if (result.isCorrect) item.correct++;
-      bySkill.set(result.skill, item);
-    });
-
-    const strengths = [];
-    const weaknesses = [];
-    bySkill.forEach((value, skill) => {
-      const label = skillLabels[skill] || skill;
-      const rate = value.correct / value.attempts;
-      if (rate === 1) strengths.push(label);
-      if (rate < 1) weaknesses.push({ label, skill });
-    });
-
-    el.questionPanel.classList.add('hidden');
-    el.summaryPanel.classList.remove('hidden');
-    el.progressLabel.textContent = 'Complete';
-    el.scoreLabel.textContent = `${correct} / ${total}`;
-    el.summaryScore.textContent = `${correct} out of ${total} correct`;
-
-    el.strengthList.innerHTML = `
-      <h3>Looking strong</h3>
-      <p>${strengths.length ? strengths.join(', ') : 'You kept going through the whole set. That matters.'}</p>
-    `;
-
-    if (weaknesses.length) {
-      el.weaknessList.innerHTML = `
-        <h3>Practise next</h3>
-        <p>${weaknesses.map((w) => `${w.label}: ${adviceBySkill[w.skill] || 'Use the scratchpad to show the steps.'}`).join(' ')}</p>
-      `;
-    } else {
-      el.weaknessList.innerHTML = `
-        <h3>Practise next</h3>
-        <p>Try another set with trickier numbers, especially questions that cross a ten.</p>
-      `;
-    }
+  function normalise(value) {
+    return String(value).trim().replace(/\s+/g, '').replace('−', '-');
   }
 
-  function setSuggestedTool(tool) {
-    const map = {
-      blocks: 'blocks',
-      make_target: 'make-target',
-      number_line: 'number-line',
-      bar_model: 'bar-model',
-    };
-    scratchpad.setTool(map[tool] || 'blocks');
-    el.subtractHint.classList.toggle('hidden', !currentQuestion().prompt.includes('-'));
+  function mark(raw) {
+    if (session.submitted) return;
+    const item = current();
+    const given = normalise(raw);
+    if (!given) {
+      el.feedback.textContent = 'Pop an answer in when you are ready.';
+      el.feedback.className = 'feedback incorrect';
+      return;
+    }
+    const isCorrect = given === normalise(item.answer);
+    session.submitted = true;
+    session.results.push(isCorrect);
+    if (isCorrect) session.stars += 1;
+    el.answerInput.disabled = true;
+    el.submitBtn.disabled = true;
+    el.nextBtn.disabled = false;
+    [...el.choiceRow.querySelectorAll('button')].forEach((btn) => { btn.disabled = true; });
+    el.feedback.textContent = isCorrect ? 'Good thinking. That answer is correct.' : `The answer is ${item.answer}. ${item.data.hint || ''}`;
+    el.feedback.className = `feedback ${isCorrect ? 'correct' : 'incorrect'}`;
+    if (window.LearningShell) window.LearningShell.setProgress(`⭐ ${session.stars}`);
+  }
+
+  function goNext() {
+    if (!session.submitted) return;
+    if (session.index + 1 >= session.questions.length) {
+      const correct = session.results.filter(Boolean).length;
+      el.summaryScore.textContent = `${correct} out of ${session.questions.length} correct`;
+      el.summaryNote.textContent = correct === session.questions.length ? 'Brilliant Year 3 work!' : 'Try the scratchpad on the tricky ones next time.';
+      show('summary');
+      return;
+    }
+    session.index += 1;
+    renderQuestion();
+    scratchpad.clearAll();
   }
 
   const scratchpad = {
@@ -389,275 +306,143 @@ document.addEventListener('DOMContentLoaded', () => {
         el.body.classList.toggle('drawer-open', open);
         el.drawerToggle.setAttribute('aria-expanded', String(open));
         el.drawerToggleText.textContent = open ? 'Close Smart Blocks Scratchpad' : 'Open Smart Blocks Scratchpad';
-      if (open) {
-        requestAnimationFrame(() => {
-          this.resizeNumberLine();
-          this.drawNumberLine();
-          this.updateForQuestion(currentQuestion());
-        });
-      }
+        if (open) requestAnimationFrame(() => { this.resizeNumberLine(); this.drawNumberLine(); this.updateForQuestion(current()); });
       });
-
-      el.toolTabs.forEach((tab) => {
-        tab.addEventListener('click', () => this.setTool(tab.dataset.tool));
-      });
-
-      el.spawnBtns.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const type = btn.dataset.type;
-          const count = Number(btn.dataset.count) || 1;
-          for (let i = 0; i < count; i++) {
-            setTimeout(() => this.spawn(type), i * 50);
-          }
-        });
-      });
-
+      el.toolTabs.forEach((tab) => tab.addEventListener('click', () => this.setTool(tab.dataset.tool)));
+      el.spawnBtns.forEach((btn) => btn.addEventListener('click', () => {
+        const count = Number(btn.dataset.count) || 1;
+        for (let i = 0; i < count; i++) setTimeout(() => this.spawn(btn.dataset.type), i * 40);
+      }));
       el.resultBoxBtn.addEventListener('click', () => this.generateResultBox());
       el.clearWorking.addEventListener('click', () => this.clearAll());
-
       el.lineControls.addEventListener('click', (event) => {
         const btn = event.target.closest('button[data-jump]');
         if (!btn) return;
-        scratchState.lineValue = Math.max(0, Math.min(120, scratchState.lineValue + Number(btn.dataset.jump)));
+        scratch.line = Math.max(0, Math.min(1000, scratch.line + Number(btn.dataset.jump)));
         this.drawNumberLine();
       });
-
-      el.lineReset.addEventListener('click', () => {
-        scratchState.lineValue = 0;
-        this.drawNumberLine();
-      });
-
-      window.addEventListener('resize', () => {
-        this.resizeNumberLine();
-        this.drawNumberLine();
-        this.updateForQuestion(currentQuestion());
-      });
-
+      el.lineReset.addEventListener('click', () => { scratch.line = 0; this.drawNumberLine(); });
+      window.addEventListener('resize', () => { this.resizeNumberLine(); this.drawNumberLine(); });
       this.generateResultBox();
       this.resizeNumberLine();
       this.drawNumberLine();
-      this.updateForQuestion(currentQuestion());
     },
-
     setTool(tool) {
       el.toolTabs.forEach((tab) => tab.classList.toggle('active', tab.dataset.tool === tool));
       el.scratchTools.forEach((pane) => pane.classList.toggle('active', pane.id === `${tool}-tool`));
-      if (tool === 'number-line') {
-        requestAnimationFrame(() => {
-          this.resizeNumberLine();
-          this.drawNumberLine();
-        });
-      }
-      if (tool === 'make-target') {
-        this.updateForQuestion(currentQuestion());
-      }
+      if (tool === 'number-line') requestAnimationFrame(() => { this.resizeNumberLine(); this.drawNumberLine(); });
     },
-
     clearAll() {
       el.workspace.innerHTML = '';
-      scratchState.spawnRow = { rod: 0, dot: 0 };
-      scratchState.lineValue = 0;
+      scratch.spawn = { hundred: 0, rod: 0, dot: 0 };
+      scratch.line = 0;
       this.generateResultBox();
       this.drawNumberLine();
-      this.updateForQuestion(currentQuestion());
+      this.updateForQuestion(current());
     },
-
-    updateForQuestion(question) {
-      if (!question) return;
-      if (question.data && Number.isFinite(question.data.whole) && Number.isFinite(question.data.known)) {
-        this.renderMakeTarget(question.data.whole, question.data.known);
-        return;
-      }
-      const answer = Number.isFinite(question.answer) ? question.answer : 20;
-      this.renderMakeTarget(answer, 0);
+    updateForQuestion(item) {
+      if (!item) return;
+      const map = { blocks: 'blocks', number_line: 'number-line', 'number-line': 'number-line', bar_model: 'bar-model', 'bar-model': 'bar-model', fractions: 'fractions' };
+      this.setTool(map[item.support[0]] || 'blocks');
+      el.barWhole.textContent = item.data.whole ?? 'whole';
+      el.barPartA.textContent = item.data.partA ?? 'part';
+      el.barPartB.textContent = item.data.partB ?? 'part';
+      el.barHint.textContent = item.data.hint || 'Use the bars to see the whole and the missing part.';
+      el.fractionScratch.innerHTML = item.data.visuals ? item.data.visuals.join('') : fractionVisual(1, 4, 'bar') + fractionVisual(1, 2, 'circle');
     },
-
-    renderMakeTarget(whole, known) {
-      const safeWhole = Math.max(1, Math.min(120, Math.round(whole)));
-      const safeKnown = Math.max(0, Math.min(safeWhole, Math.round(known)));
-      const missing = safeWhole - safeKnown;
-
-      el.targetTotal.textContent = safeWhole;
-      el.knownPart.textContent = safeKnown;
-      el.missingPart.textContent = '?';
-      el.targetHint.textContent = `There are ${safeKnown} filled spaces. Count the empty spaces to make ${safeWhole}.`;
-
-      el.targetFrame.innerHTML = '';
-      el.targetFrame.classList.toggle('large-target', safeWhole > 30);
-      for (let i = 0; i < safeWhole; i++) {
-        const cell = document.createElement('div');
-        cell.className = `target-cell${i < safeKnown ? ' filled' : ''}`;
-        cell.setAttribute('aria-label', i < safeKnown ? 'known part' : 'empty space');
-        el.targetFrame.appendChild(cell);
-      }
-
-      if (safeWhole > 40) {
-        el.targetHint.textContent = `Think in tens first: ${safeKnown} is the known part. The empty spaces make the missing ${missing}.`;
-      }
-    },
-
     spawn(type, x = null, y = null) {
       const node = document.createElement('div');
       node.className = `manipulative ${type}`;
-
+      if (type === 'hundred') node.textContent = '100';
       if (x === null || y === null) {
-        const pad = 16;
-        if (type === 'rod') {
-          const col = scratchState.spawnRow.rod % 7;
-          const row = Math.floor(scratchState.spawnRow.rod / 7);
-          x = pad + col * 48;
-          y = pad + row * 172;
-          scratchState.spawnRow.rod++;
+        const pad = 12;
+        if (type === 'hundred') {
+          x = pad + (scratch.spawn.hundred % 4) * 80;
+          y = pad + Math.floor(scratch.spawn.hundred / 4) * 80;
+          scratch.spawn.hundred += 1;
+        } else if (type === 'rod') {
+          x = pad + (scratch.spawn.rod % 6) * 42;
+          y = pad + 90 + Math.floor(scratch.spawn.rod / 6) * 156;
+          scratch.spawn.rod += 1;
         } else {
-          const col = scratchState.spawnRow.dot % 10;
-          const row = Math.floor(scratchState.spawnRow.dot / 10);
-          const rodRows = Math.ceil(scratchState.spawnRow.rod / 7);
-          x = pad + col * 46;
-          y = pad + rodRows * 172 + row * 46;
-          scratchState.spawnRow.dot++;
+          x = pad + (scratch.spawn.dot % 8) * 40;
+          y = pad + 90 + Math.floor(scratch.spawn.dot / 8) * 40;
+          scratch.spawn.dot += 1;
         }
       }
-
       node.style.left = `${x}px`;
       node.style.top = `${y}px`;
-      this.setupInteraction(node);
-      el.workspace.appendChild(node);
+      this.bind(node);
+      el.workspace.append(node);
       this.updateZoneCounters();
-      return node;
     },
-
-    setupInteraction(node) {
+    bind(node) {
       node.addEventListener('pointerdown', (event) => {
         if (event.button !== 0 && event.pointerType === 'mouse') return;
         event.preventDefault();
-
-        scratchState.downX = event.clientX;
-        scratchState.downY = event.clientY;
-        scratchState.longPressTimer = setTimeout(() => {
-          node.classList.remove('pressing');
+        scratch.dx = event.clientX;
+        scratch.dy = event.clientY;
+        scratch.hold = setTimeout(() => {
           node.classList.toggle('removed');
           this.updateZoneCounters();
-          scratchState.longPressTimer = null;
+          scratch.hold = null;
         }, 450);
-
-        node.classList.add('pressing');
-        scratchState.dragged = node;
-        scratchState.zIndex++;
-        node.style.zIndex = scratchState.zIndex;
+        scratch.dragged = node;
+        scratch.z += 1;
+        node.style.zIndex = String(scratch.z);
         node.classList.add('dragging');
         node.setPointerCapture(event.pointerId);
-
         const rect = node.getBoundingClientRect();
-        scratchState.offsetX = event.clientX - rect.left;
-        scratchState.offsetY = event.clientY - rect.top;
+        scratch.ox = event.clientX - rect.left;
+        scratch.oy = event.clientY - rect.top;
       });
-
       node.addEventListener('pointermove', (event) => {
-        if (scratchState.longPressTimer && Math.hypot(event.clientX - scratchState.downX, event.clientY - scratchState.downY) > 8) {
-          clearTimeout(scratchState.longPressTimer);
-          scratchState.longPressTimer = null;
-          node.classList.remove('pressing');
+        if (scratch.hold && Math.hypot(event.clientX - scratch.dx, event.clientY - scratch.dy) > 8) {
+          clearTimeout(scratch.hold);
+          scratch.hold = null;
         }
-
-        if (scratchState.dragged !== node) return;
-
-        const wsRect = el.workspace.getBoundingClientRect();
-        let nx = event.clientX - wsRect.left - scratchState.offsetX;
-        let ny = event.clientY - wsRect.top - scratchState.offsetY;
-        nx = Math.max(0, Math.min(nx, wsRect.width - node.offsetWidth));
-        ny = Math.max(0, Math.min(ny, wsRect.height - node.offsetHeight - 72));
+        if (scratch.dragged !== node) return;
+        const box = el.workspace.getBoundingClientRect();
+        const nx = Math.max(0, Math.min(event.clientX - box.left - scratch.ox, box.width - node.offsetWidth));
+        const ny = Math.max(0, Math.min(event.clientY - box.top - scratch.oy, box.height - node.offsetHeight - 72));
         node.style.left = `${nx}px`;
         node.style.top = `${ny}px`;
         this.updateZoneCounters();
       });
-
       const release = (event) => {
-        if (scratchState.longPressTimer) {
-          clearTimeout(scratchState.longPressTimer);
-          scratchState.longPressTimer = null;
-        }
-        node.classList.remove('pressing');
-
-        if (scratchState.dragged !== node) return;
-        scratchState.dragged = null;
+        if (scratch.hold) { clearTimeout(scratch.hold); scratch.hold = null; }
+        if (scratch.dragged !== node) return;
+        scratch.dragged = null;
         node.classList.remove('dragging');
         node.releasePointerCapture(event.pointerId);
-
-        const dist = Math.hypot(event.clientX - scratchState.downX, event.clientY - scratchState.downY);
-        if (dist < 8 && node.classList.contains('rod') && !node.classList.contains('removed')) {
-          this.shatterRod(node);
-          return;
-        }
-        if (node.classList.contains('dot') && !node.classList.contains('removed')) {
-          this.checkFusing(node);
-        }
         this.updateZoneCounters();
       };
-
       node.addEventListener('pointerup', release);
       node.addEventListener('pointercancel', release);
     },
-
-    checkFusing(dropped) {
-      const dots = Array.from(el.workspace.querySelectorAll('.dot:not(.removed)'));
-      if (dots.length < 10) return;
-
-      const nearby = dots
-        .filter((dot) => this.distance(dropped, dot) < 128)
-        .sort((a, b) => this.distance(dropped, a) - this.distance(dropped, b));
-
-      if (nearby.length < 10) return;
-
-      const ten = nearby.slice(0, 10);
-      const nx = parseFloat(dropped.style.left);
-      const ny = Math.max(0, parseFloat(dropped.style.top) - 72);
-      ten.forEach((dot) => dot.remove());
-      scratchState.spawnRow.dot = Math.max(0, scratchState.spawnRow.dot - 10);
-      const rod = this.spawn('rod', nx, ny);
-      rod.classList.add('fuse-animation');
-      setTimeout(() => rod.classList.remove('fuse-animation'), 650);
-      this.updateZoneCounters();
-    },
-
-    shatterRod(rod) {
-      const rect = rod.getBoundingClientRect();
-      const wsRect = el.workspace.getBoundingClientRect();
-      const cx = rect.left - wsRect.left + rect.width / 2;
-      const cy = rect.top - wsRect.top + rect.height / 2;
-      rod.remove();
-
-      for (let i = 0; i < 10; i++) {
-        const angle = (i / 10) * Math.PI * 2;
-        const radius = 34 + Math.random() * 38;
-        const dot = this.spawn('dot', cx + Math.cos(angle) * radius - 18, cy + Math.sin(angle) * radius - 18);
-        dot.classList.add('shatter-animation');
-        setTimeout(() => dot.classList.remove('shatter-animation'), 650);
-      }
-      this.updateZoneCounters();
-    },
-
     generateResultBox() {
       el.workspace.querySelectorAll('.zone').forEach((zone) => zone.remove());
       const box = document.createElement('div');
       box.className = 'zone result-box';
-      box.innerHTML = '<div><div class="zone-label">Result</div><div class="zone-count">0</div></div>';
-      el.workspace.appendChild(box);
+      box.innerHTML = '<div><div>Result</div><div class="zone-count">0</div></div>';
+      el.workspace.append(box);
       this.updateZoneCounters();
     },
-
     updateZoneCounters() {
       const box = el.workspace.querySelector('.result-box');
       if (!box) return;
       const boxRect = box.getBoundingClientRect();
       let total = 0;
       el.workspace.querySelectorAll('.manipulative:not(.removed)').forEach((item) => {
-        if (this.inside(item.getBoundingClientRect(), boxRect)) {
-          total += item.classList.contains('rod') ? 10 : 1;
+        const rect = item.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        if (cx >= boxRect.left && cx <= boxRect.right && cy >= boxRect.top && cy <= boxRect.bottom) {
+          total += item.classList.contains('hundred') ? 100 : item.classList.contains('rod') ? 10 : 1;
         }
       });
-      box.querySelector('.zone-count').textContent = total;
+      box.querySelector('.zone-count').textContent = String(total);
     },
-
     resizeNumberLine() {
       const canvas = el.numberLineCanvas;
       const rect = canvas.getBoundingClientRect();
@@ -666,77 +451,67 @@ document.addEventListener('DOMContentLoaded', () => {
       canvas.height = Math.max(1, Math.floor(rect.height * ratio));
       canvas.getContext('2d').setTransform(ratio, 0, 0, ratio, 0, 0);
     },
-
     drawNumberLine() {
       const canvas = el.numberLineCanvas;
       const ctx = canvas.getContext('2d');
       const rect = canvas.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
-
       ctx.clearRect(0, 0, rect.width, rect.height);
-      const y = rect.height * 0.48;
-      const startX = 28;
-      const endX = rect.width - 28;
-      const max = 120;
-      const step = (endX - startX) / 12;
-
+      const y = rect.height * 0.42;
+      const startX = 24;
+      const endX = rect.width - 24;
       ctx.lineWidth = 5;
-      ctx.strokeStyle = '#3977d6';
-      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#3f7fd6';
       ctx.beginPath();
       ctx.moveTo(startX, y);
       ctx.lineTo(endX, y);
       ctx.stroke();
-
-      ctx.fillStyle = '#172033';
-      ctx.font = '800 14px Trebuchet MS, Verdana, sans-serif';
+      ctx.fillStyle = '#253443';
+      ctx.font = '700 16px Fredoka, sans-serif';
       ctx.textAlign = 'center';
-      ctx.textBaseline = 'top';
-
-      for (let i = 0; i <= 12; i++) {
-        const x = startX + step * i;
-        ctx.strokeStyle = '#172033';
-        ctx.lineWidth = 2;
+      for (let i = 0; i <= 10; i++) {
+        const x = startX + ((endX - startX) / 10) * i;
         ctx.beginPath();
         ctx.moveTo(x, y - 10);
         ctx.lineTo(x, y + 10);
+        ctx.strokeStyle = '#253443';
+        ctx.lineWidth = 2;
         ctx.stroke();
-        ctx.fillText(String(i * 10), x, y + 18);
+        ctx.fillText(String(i * 100), x, y + 28);
       }
-
-      const clamped = Math.max(0, Math.min(max, scratchState.lineValue));
-      const markerX = startX + (clamped / max) * (endX - startX);
-      ctx.fillStyle = '#ef6f5e';
+      const markerX = startX + (scratch.line / 1000) * (endX - startX);
+      ctx.fillStyle = '#ee785f';
       ctx.beginPath();
-      ctx.arc(markerX, y - 34, 18, 0, Math.PI * 2);
+      ctx.arc(markerX, y - 32, 18, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = '#fff';
-      ctx.font = '900 17px Trebuchet MS, Verdana, sans-serif';
+      ctx.font = '700 15px Fredoka, sans-serif';
       ctx.textBaseline = 'middle';
-      ctx.fillText(String(clamped), markerX, y - 34);
-    },
-
-    distance(a, b) {
-      const ar = a.getBoundingClientRect();
-      const br = b.getBoundingClientRect();
-      return Math.hypot(ar.left + ar.width / 2 - (br.left + br.width / 2), ar.top + ar.height / 2 - (br.top + br.height / 2));
-    },
-
-    inside(itemRect, zoneRect) {
-      const cx = itemRect.left + itemRect.width / 2;
-      const cy = itemRect.top + itemRect.height / 2;
-      return cx >= zoneRect.left && cx <= zoneRect.right && cy >= zoneRect.top && cy <= zoneRect.bottom;
+      ctx.fillText(String(scratch.line), markerX, y - 32);
+      ctx.textBaseline = 'alphabetic';
     },
   };
 
+  document.querySelectorAll('.topic-btn').forEach((btn) => {
+    btn.addEventListener('click', () => startSession(btn.dataset.topic));
+  });
   el.form.addEventListener('submit', (event) => {
     event.preventDefault();
-    if (!sessionState.submitted) markCurrentQuestion();
+    mark(el.answerInput.value);
   });
   el.nextBtn.addEventListener('click', goNext);
-  el.restartBtn.addEventListener('click', startSession);
-  el.playAgainBtn.addEventListener('click', startSession);
+  el.restartBtn.addEventListener('click', () => startSession(session.topic));
+  el.playAgainBtn.addEventListener('click', () => show('picker'));
+
+  if (window.LearningShell) {
+    window.LearningShell.init({
+      title: 'Smart Blocks',
+      homeUrl: '../../index.html',
+      progress: '⭐ 0',
+      onPicker: () => show('picker'),
+    });
+  }
 
   scratchpad.init();
-  startSession();
+  show('picker');
 });

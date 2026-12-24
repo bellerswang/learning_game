@@ -121,11 +121,20 @@ document.addEventListener('DOMContentLoaded', () => {
     loadWordLibrary();      // Uses embedded word library
     loadSentenceLibrary();  // Uses embedded sentence database
 
-    // Always generate fresh board since we wiped session
-    initOrRestoreBoard();
     setupEventListeners();
     updateUI();
 });
+
+window.SentenceLab = {
+    ensureBoard() {
+        if (!boardData.length) initOrRestoreBoard();
+        else renderBoard();
+        updateUI();
+    },
+    closeGame() {
+        closeGameModal();
+    }
+};
 
 function initDOMReferences() {
     // Views
@@ -169,7 +178,10 @@ function setupEventListeners() {
     // Game controls
     if (checkBtn) checkBtn.addEventListener('click', checkSentence);
     if (resetBtn) resetBtn.addEventListener('click', resetCurrentTile);
-    if (closeGameBtn) closeGameBtn.addEventListener('click', closeGameModal);
+    if (closeGameBtn) closeGameBtn.addEventListener('click', () => {
+        closeGameModal();
+        if (window.SentenceLabUI) window.SentenceLabUI.showWarmup();
+    });
 
     // Board controls
     const refreshBtn = document.getElementById('refresh-board-btn');
@@ -828,9 +840,12 @@ function renderBoard() {
         const tileEl = document.createElement('div');
         tileEl.className = `mission-tile color-${tile.color}`;
         tileEl.dataset.tileIndex = index;
+        const isCompleted = userState.completedTiles.includes(tile.id);
+        tileEl.setAttribute('role', 'button');
+        tileEl.tabIndex = isCompleted ? -1 : 0;
 
         // Add completed class if done
-        if (userState.completedTiles.includes(tile.id)) {
+        if (isCompleted) {
             tileEl.classList.add('completed');
         }
 
@@ -838,9 +853,6 @@ function renderBoard() {
         if (tile.isSilly) {
             tileEl.classList.add('silly-tile');
         }
-
-        // Tile content
-        const isCompleted = userState.completedTiles.includes(tile.id);
 
         tileEl.innerHTML = `
             <span class="tile-stars">${'⭐'.repeat(tile.difficulty)}</span>
@@ -907,6 +919,7 @@ function openTile(tileIndex) {
 
     // Show modal
     gameModal.classList.remove('hidden');
+    if (window.SentenceLabUI) window.SentenceLabUI.showGame();
 
     console.log(`📝 Opened tile ${tile.id}: "${tile.hand.hint}" (Silly: ${tile.isSilly})`);
 }
@@ -1136,6 +1149,7 @@ function handleCorrect() {
 
     // Close game modal and show success
     closeGameModal();
+    if (window.SentenceLabUI) window.SentenceLabUI.showWarmup();
     showSuccessModal(points, sentenceText);
 
     // Re-render board to show completed tile
@@ -1249,6 +1263,7 @@ function updateUI() {
     }
 
     updateStreakDisplay();
+    if (window.SentenceLabUI) window.SentenceLabUI.syncShell();
 }
 
 function updateStreakDisplay() {

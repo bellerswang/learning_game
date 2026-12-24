@@ -188,6 +188,41 @@ async function main() {
       assertClean(`French Food story ${viewport.name}`, food);
       const arc = await auditPage(page, `${origin}/Facts_Portal/Arc_de_Triomphe/index.html`, viewport);
       assertClean(`Arc de Triomphe story ${viewport.name}`, arc);
+
+      const barcelonaStories = [
+        ['Park Güell', 'Park_Guell'],
+        ['Sagrada Família', 'Sagrada_Familia'],
+        ['Sant Pau', 'Sant_Pau'],
+        ['Spanish Village', 'Barcelona_Village_Food']
+      ];
+      for (const [label, folder] of barcelonaStories) {
+        const storyPage = await auditPage(page, `${origin}/Facts_Portal/${folder}/index.html`, viewport);
+        assertClean(`${label} story ${viewport.name}`, storyPage);
+        await page.click('#tts-play');
+        await page.click('#tts-pause');
+        await page.click('#tts-stop');
+
+        for (let i = 0; i < 8; i += 1) {
+          const nextLabel = await page.$eval('#next', (el) => el.textContent);
+          await page.click('#next');
+          if (nextLabel.includes('Quiz')) break;
+        }
+        await page.waitForSelector('#quiz-panel:not([hidden]) .choice-btn');
+        assertClean(`${label} quiz ${viewport.name}`, { consoleErrors: [], pageErrors: [], failed: [], metrics: await collectMetrics(page) });
+
+        for (let q = 0; q < 4; q += 1) {
+          await page.click('#quiz-choices .choice-btn');
+          await page.waitForSelector('#quiz-next:not([hidden])');
+          await page.click('#quiz-next');
+        }
+        await page.waitForFunction(() => document.getElementById('quiz-kind')?.textContent === 'Quiz complete');
+        assertClean(`${label} quiz complete ${viewport.name}`, { consoleErrors: [], pageErrors: [], failed: [], metrics: await collectMetrics(page) });
+
+        await page.click('#shell-back');
+        await page.waitForSelector('#story-panel:not([hidden])');
+        await page.click('#shell-back');
+        await page.waitForFunction(() => location.pathname.endsWith('/Facts_Portal/index.html') || location.pathname.endsWith('/Facts_Portal/'));
+      }
     }
 
     console.log('english viewport checks passed');

@@ -88,7 +88,7 @@
             window.LearningShell.init({
                 title: 'Facts Portal',
                 homeUrl: '../index.html',
-                progress: '3 stories'
+                progress: '7 stories'
             });
         }
     }

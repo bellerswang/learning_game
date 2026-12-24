@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 520" role="img" aria-labelledby="title desc">
+<title id="title">Wavy mosaic bench</title>
+<desc id="desc">A long wavy bench covered in colourful broken-tile mosaic.</desc>
+<rect width="640" height="520" rx="30" fill="#d9eef4"/>
+<circle cx="540" cy="80" r="36" fill="#ffe08a"/>
+<path d="M0 400 Q160 370 320 400 T640 400 V520 H0Z" fill="#b7d7b0"/>
+<path d="M40 250 C90 180 140 320 200 250 C260 180 310 320 370 250 C430 180 480 320 540 250 C580 210 600 230 610 250 L610 340 C600 320 580 300 540 340 C480 410 430 270 370 340 C310 410 260 270 200 340 C140 410 90 270 40 340 Z" fill="#f2e2c4" stroke="#b08960" stroke-width="5"/>
+<g stroke="#fff8e8" stroke-width="2">
+  <rect x="70" y="250" width="22" height="18" rx="3" fill="#3f7fd6"/>
+  <rect x="100" y="268" width="20" height="18" rx="3" fill="#f4c430"/>
+  <rect x="128" y="246" width="22" height="18" rx="3" fill="#ee785f"/>
+  <rect x="160" y="270" width="20" height="18" rx="3" fill="#2ecc71"/>
+  <rect x="196" y="248" width="22" height="18" rx="3" fill="#9b59b6"/>
+  <rect x="228" y="272" width="20" height="18" rx="3" fill="#3f7fd6"/>
+  <rect x="262" y="246" width="22" height="18" rx="3" fill="#f4c430"/>
+  <rect x="296" y="270" width="20" height="18" rx="3" fill="#ee785f"/>
+  <rect x="330" y="248" width="22" height="18" rx="3" fill="#2ecc71"/>
+  <rect x="364" y="272" width="20" height="18" rx="3" fill="#9b59b6"/>
+  <rect x="398" y="246" width="22" height="18" rx="3" fill="#3f7fd6"/>
+  <rect x="432" y="270" width="20" height="18" rx="3" fill="#f4c430"/>
+  <rect x="466" y="248" width="22" height="18" rx="3" fill="#ee785f"/>
+  <rect x="500" y="270" width="20" height="18" rx="3" fill="#2ecc71"/>
+  <rect x="534" y="250" width="22" height="18" rx="3" fill="#9b59b6"/>
+  <rect x="88" y="300" width="20" height="16" rx="3" fill="#ee785f"/>
+  <rect x="150" y="312" width="22" height="16" rx="3" fill="#3f7fd6"/>
+  <rect x="214" y="300" width="20" height="16" rx="3" fill="#f4c430"/>
+  <rect x="278" y="314" width="22" height="16" rx="3" fill="#2ecc71"/>
+  <rect x="342" y="300" width="20" height="16" rx="3" fill="#9b59b6"/>
+  <rect x="406" y="314" width="22" height="16" rx="3" fill="#ee785f"/>
+  <rect x="470" y="300" width="20" height="16" rx="3" fill="#3f7fd6"/>
+  <rect x="534" y="312" width="22" height="16" rx="3" fill="#f4c430"/>
+</g>
+<text x="320" y="498" text-anchor="middle" font-family="system-ui,sans-serif" font-size="17" fill="#2e6d6a">Wavy bench · trencadís mosaic</text>
+</svg>

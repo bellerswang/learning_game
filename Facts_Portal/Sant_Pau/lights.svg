@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 520" role="img" aria-labelledby="title desc">
+<title id="title">Sant Pau Christmas lights</title>
+<desc id="desc">The hospital gardens glowing with Christmas lights, including a little prince figure.</desc>
+<rect width="640" height="520" rx="30" fill="#1b2740"/>
+<circle cx="520" cy="78" r="28" fill="#f4e4a8"/>
+<g fill="#f7f3ea" opacity=".8">
+  <circle cx="80" cy="60" r="2"/>
+  <circle cx="140" cy="90" r="2"/>
+  <circle cx="200" cy="50" r="2"/>
+  <circle cx="300" cy="70" r="2"/>
+  <circle cx="400" cy="40" r="2"/>
+</g>
+<!-- building silhouette -->
+<rect x="150" y="210" width="340" height="180" fill="#3d4d63"/>
+<rect x="118" y="160" width="70" height="230" fill="#35455a"/>
+<rect x="452" y="160" width="70" height="230" fill="#35455a"/>
+<polygon points="118,160 153,108 188,160" fill="#2c3a4d"/>
+<polygon points="452,160 487,108 522,160" fill="#2c3a4d"/>
+<rect x="286" y="120" width="68" height="100" fill="#3d4d63"/>
+<!-- light strings -->
+<g fill="#ffe08a">
+  <circle cx="170" cy="250" r="7"/>
+  <circle cx="210" cy="268" r="7"/>
+  <circle cx="250" cy="250" r="7"/>
+  <circle cx="290" cy="268" r="7"/>
+  <circle cx="330" cy="250" r="7"/>
+  <circle cx="370" cy="268" r="7"/>
+  <circle cx="410" cy="250" r="7"/>
+  <circle cx="450" cy="268" r="7"/>
+</g>
+<g fill="#7ad0ff">
+  <circle cx="190" cy="300" r="6"/>
+  <circle cx="240" cy="318" r="6"/>
+  <circle cx="290" cy="300" r="6"/>
+  <circle cx="340" cy="318" r="6"/>
+  <circle cx="390" cy="300" r="6"/>
+  <circle cx="440" cy="318" r="6"/>
+</g>
+<!-- little prince -->
+<circle cx="320" cy="360" r="22" fill="#f2c14e"/>
+<rect x="308" y="380" width="24" height="40" rx="8" fill="#4f8fd6"/>
+<path d="M300 348 Q320 328 340 348" fill="#f2c14e"/>
+<circle cx="312" cy="358" r="3" fill="#253443"/>
+<circle cx="328" cy="358" r="3" fill="#253443"/>
+<path d="M0 430 Q180 410 320 430 T640 430 V520 H0Z" fill="#1f3d32"/>
+<text x="320" y="498" text-anchor="middle" font-family="system-ui,sans-serif" font-size="17" fill="#f7f3ea">Christmas lights · Sant Pau</text>
+</svg>

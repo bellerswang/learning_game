@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 520" role="img" aria-labelledby="title desc">
+<title id="title">Churros con chocolate</title>
+<desc id="desc">Ridged fried dough sticks beside a cup of thick hot chocolate.</desc>
+<rect width="640" height="520" rx="30" fill="#f7ead0"/>
+<ellipse cx="230" cy="340" rx="140" ry="50" fill="#fff8e8" stroke="#c9b48a" stroke-width="6"/>
+<g fill="#d4a017" stroke="#b8860b" stroke-width="3">
+  <rect x="140" y="180" width="28" height="170" rx="14" transform="rotate(-18 154 265)"/>
+  <rect x="190" y="160" width="28" height="190" rx="14" transform="rotate(-6 204 255)"/>
+  <rect x="240" y="170" width="28" height="180" rx="14" transform="rotate(10 254 260)"/>
+  <rect x="286" y="190" width="28" height="160" rx="14" transform="rotate(22 300 270)"/>
+</g>
+<ellipse cx="450" cy="300" rx="90" ry="40" fill="#fff8e8" stroke="#c9b48a" stroke-width="6"/>
+<path d="M370 250 H530 V310 Q530 360 450 360 Q370 360 370 310 Z" fill="#6b3a2a"/>
+<ellipse cx="450" cy="250" rx="80" ry="28" fill="#4a261c"/>
+<path d="M530 270 Q580 280 560 320" fill="none" stroke="#fff8e8" stroke-width="14" stroke-linecap="round"/>
+<text x="320" y="488" text-anchor="middle" font-family="system-ui,sans-serif" font-size="17" fill="#2e6d6a">Churros con chocolate</text>
+</svg>

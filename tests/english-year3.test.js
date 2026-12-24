@@ -38,7 +38,11 @@ test('Facts Portal pages use the shared shell and story navigation', () => {
     'Facts_Portal/index.html',
     'Facts_Portal/Mona_Lisa/index.html',
     'Facts_Portal/French_Food/index.html',
-    'Facts_Portal/Arc_de_Triomphe/index.html'
+    'Facts_Portal/Arc_de_Triomphe/index.html',
+    'Facts_Portal/Park_Guell/index.html',
+    'Facts_Portal/Sagrada_Familia/index.html',
+    'Facts_Portal/Sant_Pau/index.html',
+    'Facts_Portal/Barcelona_Village_Food/index.html'
   ];
   for (const rel of pages) {
     const html = read(rel);
@@ -47,8 +51,18 @@ test('Facts Portal pages use the shared shell and story navigation', () => {
     assert.match(html, /shared\/shell\.js/);
     assert.match(html, /← 返回/);
   }
-  assert.match(read('Facts_Portal/index.html'), /homeUrl: '\.\.\/index\.html'|data-page="shelf"/);
+  const shelf = read('Facts_Portal/index.html');
+  assert.match(shelf, /homeUrl: '\.\.\/index\.html'|data-page="shelf"/);
+  assert.match(shelf, /id="paris-title">Paris/);
+  assert.match(shelf, /id="barcelona-title">Barcelona/);
+  assert.match(shelf, /3 stories/);
+  assert.match(shelf, /4 stories/);
+  assert.match(read('Facts_Portal/portal.js'), /progress: '7 stories'/);
   assert.match(read('Facts_Portal/Mona_Lisa/index.html'), /data-home-url="\.\.\/index\.html"/);
+  assert.match(read('Facts_Portal/Park_Guell/index.html'), /data-home-url="\.\.\/index\.html"/);
+  assert.match(read('Facts_Portal/Sagrada_Familia/index.html'), /data-home-url="\.\.\/index\.html"/);
+  assert.match(read('Facts_Portal/Sant_Pau/index.html'), /data-home-url="\.\.\/index\.html"/);
+  assert.match(read('Facts_Portal/Barcelona_Village_Food/index.html'), /data-home-url="\.\.\/index\.html"/);
 });
 
 test('Facts Portal stories include TTS and comprehension quizzes', () => {
@@ -58,7 +72,11 @@ test('Facts Portal stories include TTS and comprehension quizzes', () => {
   for (const rel of [
     'Facts_Portal/Mona_Lisa/index.html',
     'Facts_Portal/French_Food/index.html',
-    'Facts_Portal/Arc_de_Triomphe/index.html'
+    'Facts_Portal/Arc_de_Triomphe/index.html',
+    'Facts_Portal/Park_Guell/index.html',
+    'Facts_Portal/Sagrada_Familia/index.html',
+    'Facts_Portal/Sant_Pau/index.html',
+    'Facts_Portal/Barcelona_Village_Food/index.html'
   ]) {
     const html = read(rel);
     assert.match(html, /id="tts-play"/);
@@ -68,5 +86,7 @@ test('Facts Portal stories include TTS and comprehension quizzes', () => {
     assert.match(html, /Retrieval/);
     assert.match(html, /Inference/);
     assert.match(html, /Vocabulary/);
+    const slides = html.match(/class="slide[\s"]/g) || [];
+    assert.ok(slides.length >= 6 && slides.length <= 7, `${rel} should have 6–7 story cards`);
   }
 });

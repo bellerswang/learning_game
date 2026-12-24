@@ -24,8 +24,10 @@ test('Paco pet page uses the shared shell, six WebP assets, and Year 3 care acti
     assert.equal(fs.existsSync(path.join(root, 'Parakeet_Pet/assets', asset)), true, asset);
     assert.match(html + js, new RegExp(asset.replace('.', '\\.')));
   }
-  assert.match(html, /Feed Apple/);
-  assert.match(html, /Feed Seeds/);
+  assert.match(html, /data-food="apple"/);
+  assert.match(html, /data-food="seeds"/);
+  assert.match(html, />Apple</);
+  assert.match(html, />Seeds</);
   assert.match(html, /Pet \/ Tickle/);
   assert.match(html, /Mosaic Hat/);
   assert.match(html, /Daily Check-in/);
@@ -857,4 +859,148 @@ test('hands-on play markup keeps drag food, rubbing, catch game, packing, and un
   assert.match(css, /\.travel-flight img[\s\S]*object-fit:\s*contain/);
   assert.match(css, /aspect-ratio:\s*1\s*\/\s*1/);
   assert.match(css, /touch-action:\s*none/);
+});
+
+test('shop change checkout always pays more than the item price', () => {
+  const snow = PetState.shopItem('winter_snow_globe');
+  assert.equal(snow.price, 32);
+
+  const generated = PetState.makeCheckoutChallenge(snow, { kind: 'change' });
+  assert.ok(generated.paid > 32, `32-coin item paid ${generated.paid}`);
+  assert.ok(generated.answer > 0);
+  assert.equal(generated.answer, generated.paid - generated.price);
+  assert.match(generated.prompt, new RegExp(`You pay ${generated.paid} coins`));
+
+  const equalPaid = PetState.makeCheckoutChallenge(snow, { kind: 'change', paid: 32 });
+  assert.ok(equalPaid.paid > 32);
+  assert.ok(equalPaid.answer > 0);
+
+  const tooSmall = PetState.makeCheckoutChallenge(snow, { kind: 'change', paid: 20 });
+  assert.ok(tooSmall.paid > 32);
+  assert.ok(tooSmall.answer > 0);
+
+  const pricedItems = PetState.SHOP.concat(PetState.STORIES).filter((item) => item.price > 10);
+  assert.ok(pricedItems.length >= 6);
+  for (const item of pricedItems) {
+    const challenge = PetState.makeCheckoutChallenge(item, { kind: 'change', paid: 20 });
+    assert.ok(challenge.paid > item.price, `${item.id} paid ${challenge.paid} for price ${item.price}`);
+    assert.ok(challenge.answer > 0, `${item.id} change ${challenge.answer}`);
+    assert.notEqual(challenge.paid, item.price);
+  }
+});
+
+test('reset helper restores the clean initial Paco state and overwrites cloud without merging', async () => {
+  const rich = PetState.normalizeState({
+    pet_name: 'Sunny',
+    coins: 88,
+    intimacy_xp: 90,
+    happiness: 99,
+    travel_energy: 7,
+    current_scene: 'paris',
+    unlocked_scenes: ['barcelona_balcony', 'park_guell', 'paris'],
+    postcards: ['bcn-park-guell', 'paris-mona'],
+    stickers: ['gaudi-dragon', 'mona-lisa'],
+    decorations: ['flower_pot'],
+    items: ['barcelona_hat', 'paris_beret', 'flower_pot', 'care:2026-12-24:feed:1', 'trip:away', 'mail:pending'],
+    traits: { curious: 4, clever: 5, kind: 6 },
+    last_checkin_date: '2026-12-24',
+    equipped_accessory: 'paris_beret'
+  });
+
+  const clean = PetState.resetState(rich);
+  assert.equal(clean.coins, 20);
+  assert.equal(clean.intimacy_xp, 0);
+  assert.equal(clean.intimacy_level, 1);
+  assert.equal(clean.happiness, 80);
+  assert.equal(clean.travel_energy, 0);
+  assert.equal(clean.stage, 'baby_chick');
+  assert.equal(clean.pet_name, 'Paco');
+  assert.deepEqual(clean.postcards, []);
+  assert.deepEqual(clean.stickers, []);
+  assert.deepEqual(clean.decorations, []);
+  assert.deepEqual(clean.unlocked_scenes, ['barcelona_balcony']);
+  assert.equal(clean.current_scene, 'barcelona_balcony');
+  assert.equal(PetState.isTraveling(clean), false);
+  assert.equal(PetState.hasUnreadMail(clean), false);
+  assert.equal(PetState.careCount(clean, 'feed', new Date('2026-12-24T12:00:00')), 0);
+  assert.equal(clean.items.includes('paris_beret'), false);
+  assert.equal(clean.last_checkin_date, null);
+
+  const storage = PetState.memoryStorage();
+  const patches = [];
+  const store = PetState.createPetStore({
+    storage,
+    fetch: async (url, opts) => {
+      const method = (opts && opts.method) || 'GET';
+      if (method === 'PATCH' || method === 'POST') {
+        const body = JSON.parse(opts.body);
+        patches.push({ method, url: String(url), body });
+        return { ok: true, json: async () => [body] };
+      }
+      return {
+        ok: true,
+        json: async () => [rich]
+      };
+    }
+  });
+  store.save(rich);
+  const reset = await store.resetProgress();
+  assert.equal(reset.coins, 20);
+  assert.equal(store.load().coins, 20);
+  assert.equal(store.load().intimacy_xp, 0);
+  assert.deepEqual(store.load().postcards, []);
+  assert.equal(PetState.isTraveling(store.load()), false);
+  assert.ok(patches.length >= 1);
+  const written = patches.map((entry) => entry.body).find((body) => body && Array.isArray(body.postcards) && body.coins === 20);
+  assert.ok(written, 'reset must overwrite may_pet_state');
+  assert.equal(written.pet_id, 'may-paco');
+  assert.equal(written.coins, 20);
+  assert.equal(written.intimacy_xp, 0);
+  assert.equal(written.travel_energy, 0);
+  assert.deepEqual(written.postcards, []);
+  assert.deepEqual(written.stickers, []);
+  assert.equal(written.items.includes('paris_beret'), false);
+  assert.equal(written.items.includes('trip:away'), false);
+  assert.equal(written.items.includes('mail:pending'), false);
+
+  const mergedWouldKeep = PetState.mergeStates(reset, rich);
+  assert.equal(mergedWouldKeep.coins, 88);
+  assert.equal(store.load().coins, 20);
+});
+
+test('Paco UX keeps one food tray, clickable unavailable buttons, and a reset confirmation', () => {
+  const html = read('Parakeet_Pet/index.html');
+  const css = read('Parakeet_Pet/pet.css');
+  const js = read('Parakeet_Pet/pet.js');
+
+  assert.doesNotMatch(html, /id="snack-row"/);
+  assert.doesNotMatch(html, /id="feed-apple"/);
+  assert.doesNotMatch(html, /id="feed-seeds"/);
+  assert.match(html, /id="food-tray"/);
+  assert.match(html, /data-food="churro"/);
+  assert.match(html, /data-food="lemon"/);
+  assert.match(html, /Reset Data/);
+  assert.match(html, /Confirm Reset/);
+  assert.match(html, /id="reset-overlay"/);
+
+  assert.match(js, /aria-disabled/);
+  assert.match(js, /Paco is flying right now/);
+  assert.match(js, /Collect 3 travel energy first|Collect 3 Travel Energy/);
+  assert.match(css, /\[aria-disabled="true"\]/);
+  assert.match(css, /opacity:\s*0\.[0-4]/);
+
+  const feedFn = js.slice(js.indexOf('function feed('), js.indexOf('function petTickle('));
+  assert.doesNotMatch(feedFn, /foodTray\.hidden = true/);
+  const feedClick = js.slice(js.lastIndexOf("getElementById('feed-btn')"), js.lastIndexOf("getElementById('feed-btn')") + 420);
+  assert.match(feedClick, /isTraveling/);
+
+  const travelQuick = js.slice(js.lastIndexOf("getElementById('travel-quick')"), js.lastIndexOf("getElementById('travel-quick')") + 700);
+  assert.match(travelQuick, /isTraveling/);
+  const travelIdx = travelQuick.indexOf('isTraveling');
+  const energyIdx = travelQuick.search(/canTravel|Travel Energy|travel energy/);
+  assert.ok(travelIdx >= 0 && energyIdx >= 0 && travelIdx < energyIdx);
+
+  assert.match(js, /catchGame\.moved|tapHop|hopToward/);
+  assert.match(css, /is-playing-game[\s\S]{0,180}scene-identity|scene-identity[\s\S]{0,80}is-playing-game/);
+  assert.match(css, /is-playing-game[\s\S]{0,220}pet-hit|catch-controls[\s\S]{0,220}bottom/);
 });

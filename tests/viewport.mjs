@@ -145,6 +145,23 @@ async function main() {
 
   try {
     const page = await browser.newPage();
+    await page.setRequestInterception(true);
+    page.on('request', (req) => {
+      if (/supabase\.co/.test(req.url())) {
+        req.respond({
+          status: 200,
+          contentType: 'application/json',
+          headers: {
+            'Access-Control-Allow-Origin': '*',
+            'Access-Control-Allow-Headers': '*',
+            'Access-Control-Allow-Methods': 'GET,POST,PATCH,OPTIONS'
+          },
+          body: req.method() === 'OPTIONS' ? '' : '[]'
+        });
+        return;
+      }
+      req.continue();
+    });
 
     for (const viewport of VIEWPORTS) {
       const home = await auditPage(page, `${origin}/index.html`, viewport);
@@ -203,10 +220,73 @@ async function main() {
       await page.click('#parent-drawer summary');
       await page.waitForSelector('#parent-drawer[open] #rename-btn');
       const pacoParentText = await page.$eval('#parent-drawer', (el) => el.textContent);
-      if (!/Rename Paco/.test(pacoParentText) || !/Curious/.test(pacoParentText) || !/Synced|Offline saved|Syncing/.test(pacoParentText) || !/Export JSON Backup/.test(pacoParentText)) {
+      if (!/Rename Paco/.test(pacoParentText) || !/Curious/.test(pacoParentText) || !/Synced|Offline saved|Syncing/.test(pacoParentText) || !/Export JSON Backup/.test(pacoParentText) || !/Reset Data/.test(pacoParentText)) {
         throw new Error(`Paco Parent / More is incomplete on ${viewport.name}`);
       }
       assertClean(`Paco Parent ${viewport.name}`, { consoleErrors: [], pageErrors: [], failed: [], metrics: await collectMetrics(page) });
+      await page.click('#tab-learn');
+      await page.waitForSelector('#panel-learn:not([hidden]) #quest-claim');
+
+      const questLook = await page.$eval('#quest-claim', (btn) => {
+        const style = getComputedStyle(btn);
+        return {
+          disabled: btn.disabled,
+          ariaDisabled: btn.getAttribute('aria-disabled'),
+          opacity: Number(style.opacity)
+        };
+      });
+      if (questLook.disabled) throw new Error(`Quest claim should stay tappable on ${viewport.name}`);
+      if (questLook.ariaDisabled !== 'true') throw new Error(`Quest claim should look unavailable on ${viewport.name}`);
+      if (!(questLook.opacity <= 0.55)) throw new Error(`Quest claim is not dimmed on ${viewport.name}: ${questLook.opacity}`);
+      await page.click('#quest-claim');
+      const questHint = await page.$eval('#speech-bubble', (el) => el.textContent);
+      if (!/quest|bonus|more/i.test(questHint)) throw new Error(`Quest claim tap gave no hint on ${viewport.name}: ${questHint}`);
+
+      await page.click('#feed-btn');
+      await page.waitForSelector('#food-tray:not([hidden])');
+      const snackGone = await page.$('#snack-row');
+      if (snackGone) throw new Error(`Legacy snack row still present on ${viewport.name}`);
+      await page.click('#food-apple');
+      const trayStillOpen = await page.$eval('#food-tray', (el) => !el.hidden);
+      if (!trayStillOpen) throw new Error(`Food tray closed after feeding on ${viewport.name}`);
+
+      await page.$eval('.stage-card', (el) => el.scrollIntoView({ block: 'center', inline: 'nearest' }));
+      await page.click('#play-btn');
+      await page.waitForSelector('#catch-layer:not([hidden])');
+      const catchLayout = await page.evaluate(() => {
+        const identity = document.querySelector('.scene-identity');
+        const hud = document.querySelector('.catch-hud');
+        const left = document.getElementById('game-left');
+        const right = document.getElementById('game-right');
+        const bird = document.getElementById('pet-hit');
+        const overlap = (a, b) => {
+          if (!a || !b) return false;
+          const ra = a.getBoundingClientRect();
+          const rb = b.getBoundingClientRect();
+          return ra.left < rb.right && ra.right > rb.left && ra.top < rb.bottom && ra.bottom > rb.top;
+        };
+        const identityHidden = !identity || identity.hidden || getComputedStyle(identity).display === 'none' || getComputedStyle(identity).visibility === 'hidden';
+        return {
+          hudOverlapsIdentity: !identityHidden && overlap(hud, identity),
+          leftOverlapsBird: overlap(left, bird),
+          rightOverlapsBird: overlap(right, bird)
+        };
+      });
+      if (catchLayout.hudOverlapsIdentity) throw new Error(`Catch HUD overlaps scene identity on ${viewport.name}`);
+      if (catchLayout.leftOverlapsBird || catchLayout.rightOverlapsBird) {
+        throw new Error(`Catch hop buttons overlap Paco on ${viewport.name}`);
+      }
+      const beforeHop = await page.$eval('#pet-hit', (el) => el.style.left || '50%');
+      const layerBox = await page.$eval('#catch-layer', (el) => {
+        const rect = el.getBoundingClientRect();
+        return { x: rect.left + Math.max(16, rect.width * 0.12), y: rect.top + rect.height * 0.45 };
+      });
+      await page.mouse.click(layerBox.x, layerBox.y);
+      const afterHop = await page.$eval('#pet-hit', (el) => el.style.left || '50%');
+      if (afterHop === beforeHop) throw new Error(`Catch left tap did not hop Paco on ${viewport.name}`);
+      assertClean(`Paco Catch ${viewport.name}`, { consoleErrors: [], pageErrors: [], failed: [], metrics: await collectMetrics(page) });
+      await page.click('#game-exit');
+      await page.waitForSelector('#catch-layer[hidden]');
       await page.click('#shell-back');
       await page.waitForFunction(() => location.pathname.endsWith('/index.html') && !location.pathname.includes('Parakeet_Pet'));
 
@@ -230,6 +310,41 @@ async function main() {
       await page.waitForSelector('#setup-screen:not([hidden])');
       await page.click('#shell-back');
       await page.waitForFunction(() => location.pathname.endsWith('/index.html') && !location.pathname.includes('word_match'));
+    }
+
+    for (const viewport of [{ name: 'iPhone portrait', width: 390, height: 844 }, { name: 'iPad landscape', width: 1180, height: 820 }]) {
+      await page.setViewport({ width: viewport.width, height: viewport.height, deviceScaleFactor: 2 });
+      await page.goto(`${origin}/Parakeet_Pet/index.html`, { waitUntil: 'networkidle0' });
+      await page.evaluate(() => {
+        const raw = localStorage.getItem('may-paco-state-v1');
+        const state = raw ? JSON.parse(raw) : {};
+        state.travel_energy = 0;
+        state.items = (state.items || []).filter((id) => !String(id).startsWith('trip:') && !String(id).startsWith('mail:'));
+        localStorage.setItem('may-paco-state-v1', JSON.stringify(state));
+      });
+      await page.reload({ waitUntil: 'networkidle0' });
+      await page.click('#travel-quick');
+      const energyHint = await page.$eval('#speech-bubble', (el) => el.textContent);
+      if (!/travel energy|3/i.test(energyHint)) throw new Error(`Travel energy hint missing on ${viewport.name}: ${energyHint}`);
+
+      await page.evaluate(() => {
+        const raw = localStorage.getItem('may-paco-state-v1');
+        const state = raw ? JSON.parse(raw) : {};
+        state.travel_energy = 0;
+        state.items = (state.items || []).filter((id) => !String(id).startsWith('mail:')).concat(['trip:away', `trip:started:${Date.now()}`, 'trip:city:barcelona']);
+        localStorage.setItem('may-paco-state-v1', JSON.stringify(state));
+      });
+      await page.reload({ waitUntil: 'networkidle0' });
+      await page.click('#travel-quick');
+      const flyingHint = await page.$eval('#speech-bubble', (el) => el.textContent);
+      if (!/flying right now/i.test(flyingHint)) throw new Error(`Travel-while-away hint wrong on ${viewport.name}: ${flyingHint}`);
+      if (/travel energy/i.test(flyingHint)) throw new Error(`Travel-while-away still asked for energy on ${viewport.name}: ${flyingHint}`);
+      await page.click('#feed-btn');
+      const feedHint = await page.$eval('#speech-bubble', (el) => el.textContent);
+      const trayOpen = await page.$eval('#food-tray', (el) => !el.hidden);
+      if (!/flying right now/i.test(feedHint)) throw new Error(`Feed-while-away hint wrong on ${viewport.name}: ${feedHint}`);
+      if (trayOpen) throw new Error(`Food tray opened while Paco was flying on ${viewport.name}`);
+      assertClean(`Paco away ${viewport.name}`, { consoleErrors: [], pageErrors: [], failed: [], metrics: await collectMetrics(page) });
     }
 
     await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 2 });

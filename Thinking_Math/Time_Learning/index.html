@@ -1,547 +1,33 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-GB">
 <head>
-
     <meta charset="UTF-8">
-    <meta name="google-site-verification" content="bpec6YRoSQnASJe_JJ99l46gR6VpI1HyRpT2P7X1nfU" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="theme-color" content="#f7f3ea">
     <link rel="manifest" href="../../site.webmanifest">
-    <title>Time Monster's Train · Learn to tell the time</title>
+    <title>Time Monster's Train · Year 3 time</title>
     <link rel="icon" type="image/png" href="../../favicon.png">
     <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
-    <style>
-        :root {
-            --ink: #243044;
-            --muted: #64748b;
-            --panel: rgba(255, 255, 255, 0.78);
-            --pink: #ec4899;
-            --pink-soft: #fce7f3;
-            --blue: #2563eb;
-            --red: #ef4444;
-            --green: #10b981;
-            --amber: #f59e0b;
-        }
-
-        * { box-sizing: border-box; }
-
-        body {
-            min-height: 100vh;
-            min-height: 100dvh;
-            margin: 0;
-            font-family: "Fredoka", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-            color: var(--ink);
-            background:
-                radial-gradient(circle at 15% 12%, rgba(255, 255, 255, 0.8), transparent 28%),
-                linear-gradient(135deg, #a7f3d0 0%, #fbcfe8 100%);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 14px;
-            touch-action: manipulation;
-            user-select: none;
-            -webkit-user-select: none;
-        }
-
-        button, a {
-            font: inherit;
-            -webkit-tap-highlight-color: transparent;
-        }
-
-        .app {
-            width: min(100%, 760px);
-            background: var(--panel);
-            border: 2px solid rgba(255, 255, 255, 0.95);
-            border-radius: 28px;
-            box-shadow: 0 18px 50px rgba(236, 72, 153, 0.18);
-            backdrop-filter: blur(14px);
-            padding: 14px;
-        }
-
-        .topbar {
-            display: grid;
-            grid-template-columns: auto 1fr auto;
-            gap: 10px;
-            align-items: center;
-            border-bottom: 1px solid rgba(36, 48, 68, 0.1);
-            padding-bottom: 12px;
-        }
-
-        .home-link,
-        .guide-btn,
-        .stars {
-            min-height: 42px;
-            border-radius: 999px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            border: 0;
-            text-decoration: none;
-            font-weight: 700;
-        }
-
-        .home-link {
-            width: 58px;
-            color: var(--ink);
-            background: rgba(255, 255, 255, 0.64);
-        }
-
-        .guide-btn {
-            justify-self: center;
-            padding: 0 18px;
-            color: white;
-            background: #0ea5e9;
-            box-shadow: 0 5px 12px rgba(14, 165, 233, 0.18);
-        }
-
-        .stars {
-            padding: 0 14px;
-            background: white;
-            color: var(--pink);
-            border: 1px solid var(--pink-soft);
-            white-space: nowrap;
-        }
-
-        .level-tabs {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 8px;
-            margin: 14px 0;
-        }
-
-        .level-tab {
-            min-height: 48px;
-            border: 2px solid #fbcfe8;
-            border-radius: 16px;
-            background: white;
-            color: var(--pink);
-            font-weight: 700;
-            cursor: pointer;
-            transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
-        }
-
-        .level-tab.active {
-            background: var(--pink);
-            color: white;
-            border-color: var(--pink);
-            box-shadow: 0 8px 18px rgba(236, 72, 153, 0.22);
-        }
-
-        .question-wrap {
-            text-align: center;
-            margin: 8px 0 14px;
-        }
-
-        .level-name {
-            margin: 0 0 6px;
-            color: var(--muted);
-            font-size: clamp(0.78rem, 2vw, 1rem);
-            font-weight: 700;
-            letter-spacing: 0.12em;
-            text-transform: uppercase;
-        }
-
-        .question {
-            min-height: 78px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 12px 16px;
-            background: rgba(255, 255, 255, 0.9);
-            border: 2px solid rgba(226, 232, 240, 0.95);
-            border-radius: 20px;
-            font-size: clamp(1.35rem, 4.5vw, 2.45rem);
-            font-weight: 700;
-            line-height: 1.12;
-        }
-
-        .question .blank {
-            color: var(--pink);
-            border-bottom: 5px solid var(--pink);
-            padding: 0 8px 2px;
-        }
-
-        .play-area {
-            display: grid;
-            justify-items: center;
-            gap: 14px;
-        }
-
-        .clock {
-            position: relative;
-            width: min(86vw, 490px);
-            aspect-ratio: 1;
-            border-radius: 50%;
-            background: white;
-            border: clamp(10px, 3vw, 16px) solid #f472b6;
-            box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.05), 0 12px 30px rgba(244, 114, 182, 0.35);
-        }
-
-        .clock::before {
-            content: "PAST";
-            position: absolute;
-            right: 14%;
-            top: 47%;
-            transform: translateY(-50%);
-            color: rgba(37, 99, 235, 0.14);
-            font-weight: 700;
-            font-size: clamp(1.4rem, 5vw, 2.8rem);
-            pointer-events: none;
-        }
-
-        .clock::after {
-            content: "TO";
-            position: absolute;
-            left: 18%;
-            top: 47%;
-            transform: translateY(-50%);
-            color: rgba(239, 68, 68, 0.14);
-            font-weight: 700;
-            font-size: clamp(1.4rem, 5vw, 2.8rem);
-            pointer-events: none;
-        }
-
-        .half-past,
-        .half-to {
-            position: absolute;
-            top: 0;
-            width: 50%;
-            height: 100%;
-            pointer-events: none;
-        }
-
-        .half-past {
-            right: 0;
-            background: rgba(59, 130, 246, 0.04);
-            border-radius: 0 999px 999px 0;
-        }
-
-        .half-to {
-            left: 0;
-            background: rgba(239, 68, 68, 0.04);
-            border-radius: 999px 0 0 999px;
-        }
-
-        .clock-number {
-            position: absolute;
-            transform: translate(-50%, -50%);
-            font-size: clamp(1.7rem, 6vw, 3rem);
-            font-weight: 700;
-            color: #475569;
-            z-index: 3;
-        }
-
-        .tick {
-            position: absolute;
-            width: 4px;
-            height: 12px;
-            margin-left: -2px;
-            margin-top: -6px;
-            border-radius: 999px;
-            background: #cbd5e1;
-            z-index: 2;
-        }
-
-        .tick.major {
-            width: 7px;
-            height: 18px;
-            margin-left: -3.5px;
-            margin-top: -9px;
-            background: #94a3b8;
-        }
-
-        .hand {
-            position: absolute;
-            left: 50%;
-            bottom: 50%;
-            transform-origin: bottom center;
-            border-radius: 999px;
-            transition: transform 0.65s cubic-bezier(0.34, 1.56, 0.64, 1);
-        }
-
-        .hour-hand {
-            width: clamp(10px, 3vw, 16px);
-            height: 25%;
-            margin-left: clamp(-8px, -1.5vw, -5px);
-            background: var(--blue);
-            z-index: 5;
-        }
-
-        .minute-hand {
-            width: clamp(8px, 2.4vw, 12px);
-            height: 38%;
-            margin-left: clamp(-6px, -1.2vw, -4px);
-            background: var(--red);
-            z-index: 6;
-        }
-
-        .second-hand {
-            width: 4px;
-            height: 44%;
-            margin-left: -2px;
-            background: #e11d48;
-            z-index: 7;
-            display: none;
-            transition: transform 0.1s linear;
-        }
-
-        .clock-center {
-            position: absolute;
-            left: 50%;
-            top: 50%;
-            width: clamp(24px, 7vw, 34px);
-            height: clamp(24px, 7vw, 34px);
-            transform: translate(-50%, -50%);
-            background: #334155;
-            border: 4px solid white;
-            border-radius: 50%;
-            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
-            z-index: 9;
-            cursor: pointer;
-        }
-
-        .choices {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 10px;
-            width: min(100%, 620px);
-        }
-
-        .choice-btn {
-            min-height: 66px;
-            padding: 10px;
-            border: 3px solid #e2e8f0;
-            border-radius: 20px;
-            background: white;
-            color: var(--ink);
-            font-size: clamp(1.08rem, 3.5vw, 1.7rem);
-            font-weight: 700;
-            line-height: 1.05;
-            cursor: pointer;
-            box-shadow: 0 5px 10px rgba(15, 23, 42, 0.06);
-            transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
-        }
-
-        .choice-btn:hover:not(:disabled) {
-            border-color: #f472b6;
-            transform: translateY(-2px);
-        }
-
-        .choice-btn.correct {
-            background: var(--green);
-            border-color: #059669;
-            color: white;
-        }
-
-        .choice-btn.incorrect {
-            background: #ef4444;
-            border-color: #dc2626;
-            color: white;
-            opacity: 0.65;
-        }
-
-        .toast,
-        .celebration {
-            position: fixed;
-            left: 50%;
-            transform: translateX(-50%);
-            z-index: 60;
-            text-align: center;
-            font-weight: 700;
-            pointer-events: none;
-        }
-
-        .toast {
-            top: 20px;
-            max-width: min(90vw, 420px);
-            background: #fbbf24;
-            border: 4px solid var(--ink);
-            color: var(--ink);
-            padding: 12px 18px;
-            border-radius: 18px;
-            box-shadow: 0 12px 30px rgba(15, 23, 42, 0.18);
-        }
-
-        .celebration {
-            top: 50%;
-            background: rgba(255, 255, 255, 0.96);
-            border: 6px solid #f472b6;
-            color: var(--pink);
-            padding: 24px 32px;
-            border-radius: 28px;
-            box-shadow: 0 20px 50px rgba(15, 23, 42, 0.2);
-            font-size: clamp(2rem, 7vw, 3.5rem);
-        }
-
-        .confetti {
-            position: fixed;
-            top: -20px;
-            width: 14px;
-            height: 14px;
-            border-radius: 4px;
-            animation: fall linear forwards;
-            z-index: 55;
-            pointer-events: none;
-        }
-
-        @keyframes fall {
-            to { transform: translateY(110vh) rotate(720deg); opacity: 0; }
-        }
-
-        .modal {
-            position: fixed;
-            inset: 0;
-            display: none;
-            align-items: center;
-            justify-content: center;
-            padding: 16px;
-            background: rgba(15, 23, 42, 0.55);
-            z-index: 70;
-        }
-
-        .modal.open { display: flex; }
-
-        .guide-card {
-            width: min(100%, 560px);
-            max-height: 92vh;
-            overflow: auto;
-            background: white;
-            border: 4px solid #fbcfe8;
-            border-radius: 28px;
-            padding: 22px;
-            box-shadow: 0 24px 70px rgba(15, 23, 42, 0.28);
-        }
-
-        .guide-head {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            margin-bottom: 12px;
-        }
-
-        .guide-head h2 {
-            margin: 0;
-            color: var(--pink);
-            font-size: 1.7rem;
-        }
-
-        .close-btn {
-            width: 42px;
-            height: 42px;
-            border: 0;
-            border-radius: 50%;
-            background: #f1f5f9;
-            color: var(--ink);
-            font-size: 1.4rem;
-            font-weight: 700;
-            cursor: pointer;
-        }
-
-        .guide-grid {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 10px;
-            margin: 14px 0;
-        }
-
-        .guide-item {
-            border: 2px solid #e2e8f0;
-            border-radius: 16px;
-            padding: 12px;
-            background: #f8fafc;
-            font-weight: 700;
-        }
-
-        .guide-item span {
-            display: block;
-            color: var(--muted);
-            font-size: 0.9rem;
-            font-weight: 600;
-            margin-top: 4px;
-        }
-
-        .guide-note {
-            margin: 14px 0 0;
-            color: var(--muted);
-            line-height: 1.4;
-            font-weight: 600;
-        }
-
-        .journey-head { text-align:center; padding: 14px 8px 4px }
-        .journey-head h1 { margin:0; font-size:clamp(1.65rem,5vw,2.5rem); line-height:1.05 }
-        .journey-head p { margin:7px 0; color:#506078; font-size:1.05rem }
-        .monster { display:inline-block; font-size:2rem; vertical-align:middle; transform:rotate(-9deg) }
-        .ticket { margin:10px auto 3px; padding:9px 13px; border-radius:15px; background:#fff7dc; color:#6b4b13; font-weight:700; width:fit-content }
-        .level-tabs { position:relative }
-        .level-tab { padding:5px; font-size:.95rem }
-        .level-tab small { display:block; font-size:.7rem; line-height:1.1; opacity:.78 }
-        .level-tab.locked { opacity:.55; background:#f1f5f9; color:#475569; border-color:#cbd5e1 }
-        .level-tab:focus-visible, button:focus-visible, a:focus-visible { outline:4px solid #1d4ed8; outline-offset:3px }
-        .station-card { margin:12px 0; padding:15px; border:2px solid #f3ca78; border-radius:22px; background:#fffaf0 }
-        .station-card h2 { margin:0 0 7px; font-size:1.45rem }
-        .station-card p { margin:6px 0; line-height:1.35; font-size:1.08rem }
-        .station-card .story { background:#e7f4f0; color:#265d5a; border-radius:13px; padding:10px 12px; font-weight:700 }
-        .station-card .example { background:white; padding:12px; border-radius:13px; color:#334155 }
-        .primary-action { min-height:52px; border:0; border-radius:15px; background:#be3e86; color:white; padding:10px 20px; font-weight:700; font-size:1.08rem; cursor:pointer }
-        .primary-action:hover { background:#a52c70 }
-        .progress-text { margin:7px 0 0; color:#505d71; font-weight:700 }
-        .feedback { min-height:60px; border-radius:17px; padding:12px 15px; margin:12px 0; background:#e8f5f1; font-size:1.04rem; line-height:1.3 }
-        .feedback.mistake { background:#fff2da; color:#5c4315 }
-        .feedback strong { display:block; margin-bottom:3px }
-        .learning-actions { display:flex; justify-content:center; gap:12px; flex-wrap:wrap; margin:12px 0 }
-        .quiet-action { min-height:48px; padding:8px 18px; border:2px solid #a3b4c9; border-radius:14px; background:white; color:#30445e; font-weight:700; cursor:pointer }
-        .summary { text-align:center; padding:22px 16px; background:#fffaf0; border:2px solid #f3ca78; border-radius:22px; margin:12px 0 }
-        .summary h2 { margin:4px 0; font-size:1.9rem }
-        .summary p { font-size:1.12rem; line-height:1.4 }
-        .summary .learning-actions { margin-top:18px }
-        .choice-btn:disabled { cursor:default }
-        .choice-btn.incorrect { background:#fff1dc; color:#6d4f1e; border-color:#e6ad4b; opacity:1 }
-        .hand { transition:none }
-        .play-area { grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:center; gap:16px }
-        .play-area .clock { width:min(100%,350px) }
-        .play-area .choices { width:100% }
-        .play-area.intro-clock { display:flex; justify-content:center }
-        .play-area.intro-clock .clock { width:min(86vw,350px) }
-        .clock.simplify .clock-number:not(.landmark) { opacity:.32 }
-        .clock.simplify::before, .clock.simplify::after { display:none }
-        .clock .clock-number.landmark { color:#1d4ed8 }
-        .clock::before, .clock::after { opacity:.6 }
-        .hidden { display:none !important }
-        @media (max-width:650px) {
-            .play-area { grid-template-columns:1fr }
-            .play-area .clock { width:min(68vw,270px) }
-            .play-area .choices { width:min(100%,520px) }
-        }
-        @media (prefers-reduced-motion:reduce) { .hand,.choice-btn { transition:none } .confetti { display:none } }
-        @media (max-width: 420px) {
-            body { padding: 8px; }
-            .app { padding: 10px; border-radius: 24px; }
-            .topbar { grid-template-columns: auto auto auto; gap: 6px; }
-            .home-link { width: 50px; font-size: 0.88rem; }
-            .guide-btn, .stars { padding-inline: 10px; }
-            .level-tabs { grid-template-columns: repeat(2, 1fr); gap: 6px; }
-            .level-tab { min-height: 53px; font-size: 0.78rem; }
-            .question { min-height: 66px; }
-            .choice-btn { min-height: 58px; }
-            .clock { width:min(76vw,350px) }
-            .journey-head h1 { font-size:1.6rem }
-        }
-    </style>
+    <link rel="stylesheet" href="../../shared/tokens.css">
+    <link rel="stylesheet" href="../../shared/shell.css">
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <main class="app">
-        <nav class="topbar" aria-label="Clock game controls">
-            <a class="home-link" href="../../index.html">Home</a>
-            <button class="guide-btn" type="button" id="guideButton">How to read</button>
-            <div class="stars" aria-live="polite">⭐ Effort <span id="starCounter">0</span></div>
-        </nav>
+    <header class="shell-bar">
+        <button class="shell-back" id="shell-back" type="button">← 返回</button>
+        <h1 class="shell-title" id="shell-title">Time Monster</h1>
+        <span class="shell-progress" id="shell-progress">⭐ 0</span>
+    </header>
+
+    <main class="shell-main">
         <header class="journey-head">
-            <h1><span class="monster" aria-hidden="true">👾</span> Time Monster's Train</h1>
-            <p>Learn one little step. Help the train reach its next stop!</p>
+            <h2><span class="monster" aria-hidden="true">👾</span> Time Monster's Train</h2>
+            <p>Keep the early clock stops, then climb into Year 3 time.</p>
             <div class="ticket" id="dailyTicket" aria-live="polite">Your train ticket is ready.</div>
+            <button class="guide-btn" type="button" id="guideButton">How to read</button>
         </header>
 
         <div class="level-tabs" aria-label="Train stops">
@@ -549,7 +35,12 @@
             <button class="level-tab" type="button" data-level="2">2 · Quarter Bridge<small>quarter past &amp; to</small></button>
             <button class="level-tab" type="button" data-level="3">3 · Minute Mountain<small>count in fives</small></button>
             <button class="level-tab" type="button" data-level="4">4 · Word Town<small>say the time</small></button>
+            <button class="level-tab" type="button" data-level="5">5 · Exact Minute<small>to the minute</small></button>
+            <button class="level-tab" type="button" data-level="6">6 · Roman Clock<small>I to XII</small></button>
+            <button class="level-tab" type="button" data-level="7">7 · 24-hour Gate<small>12 and 24 hour</small></button>
+            <button class="level-tab" type="button" data-level="8">8 · Journey Time<small>经过时长</small></button>
         </div>
+
         <section class="station-card" id="stationIntro" aria-labelledby="introTitle">
             <h2 id="introTitle"></h2>
             <p class="story" id="introStory"></p>
@@ -560,7 +51,7 @@
 
         <section class="question-wrap hidden" id="questionWrap" aria-live="polite">
             <p class="level-name" id="levelName"></p>
-            <div class="question" id="questionText"></div>
+            <div class="question" id="questionText" data-answer=""></div>
             <p class="progress-text" id="tripProgress"></p>
         </section>
 
@@ -573,12 +64,11 @@
                 <div class="hand second-hand" id="secondHand"></div>
                 <button class="clock-center" id="clockCenter" type="button" aria-label="Show or hide a ticking second hand"></button>
             </div>
-
             <div class="choices hidden" id="choicesGrid" aria-label="Answer choices"></div>
         </section>
         <div class="feedback hidden" id="feedback" role="status" aria-live="polite"></div>
         <div class="learning-actions hidden" id="questionActions">
-            <button class="quiet-action" type="button" id="hintButton">💡 Show a clue</button>
+            <button class="quiet-action" type="button" id="hintButton">Show a clue</button>
             <button class="primary-action hidden" type="button" id="continueButton">Next question →</button>
         </div>
         <section class="summary hidden" id="summary" aria-live="polite"></section>
@@ -591,15 +81,16 @@
                 <button class="close-btn" type="button" id="closeGuide" aria-label="Close study guide">X</button>
             </div>
             <div class="guide-grid">
-                <div class="guide-item">🔴 Long red hand <span>Points to minutes. Each big number is 5 minutes.</span></div>
-                <div class="guide-item">🔵 Short blue hand <span>Shows the hour. It moves between numbers as time passes.</span></div>
-                <div class="guide-item">Past <span>From 12 to 6: minutes after the hour.</span></div>
-                <div class="guide-item">To <span>From 6 to 12: minutes until the next hour.</span></div>
+                <div class="guide-item">Long red hand <span>Points to minutes. Each number is 5 minutes, then count extra ticks for exact minutes.</span></div>
+                <div class="guide-item">Short blue hand <span>Shows the hour. It moves between numbers as time passes.</span></div>
+                <div class="guide-item">Roman numbers <span>I is 1, V is 5, X is 10, XII is 12.</span></div>
+                <div class="guide-item">24-hour time <span>After midday, add 12. 3:15 pm is 15:15.</span></div>
             </div>
-            <p class="guide-note">Try a clue any time. A wrong answer is a chance to look again—there is no timer. The little button in the middle lets you watch a second hand tick; it does not change the answer.</p>
+            <p class="guide-note">Try a clue any time. A wrong answer is a chance to look again. There is no timer.</p>
         </div>
     </div>
 
-    <script src="./train.js?v=20261003-3" defer></script>
+    <script src="../../shared/shell.js"></script>
+    <script src="./train.js?v=year3" defer></script>
 </body>
 </html>

@@ -57,6 +57,13 @@
     object-fit: contain;
 }
 
+.topic .art img.story-photo {
+    max-height: 11rem;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: 0.85rem;
+}
+
 .food-gallery {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -250,6 +257,32 @@
     object-fit: contain;
 }
 
+.art-side:has(.story-photo) {
+    background: #efe8d8;
+}
+
+.story-photo {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    max-height: none;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: 1rem;
+}
+
+.art-side img.story-photo {
+    max-height: none;
+    object-fit: cover;
+}
+
+.split .memory-list,
+.split .dish-grid,
+.split .timeline {
+    grid-template-columns: 1fr;
+}
+
 .painting-side img {
     border: 6px solid #bd9b5f;
     background: #3b3a2e;
@@ -432,6 +465,22 @@
     height: 9rem;
 }
 
+.dish img.story-photo,
+.memory img.story-photo {
+    height: auto;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+}
+
+.dish img.story-photo {
+    border-radius: 1.1rem 1.1rem 0 0;
+}
+
+.memory img.story-photo {
+    margin: 0 0 0.55rem;
+    border-radius: 0.85rem;
+}
+
 .dish figcaption,
 .compare-copy,
 .memory {
@@ -551,6 +600,12 @@
     .painting-side img,
     .art-side img {
         max-height: 16rem;
+    }
+
+    .art-side img.story-photo,
+    .topic .art img.story-photo {
+        max-height: none;
+        width: 100%;
     }
 
     .food-gallery img {

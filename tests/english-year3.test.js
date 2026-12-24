@@ -90,3 +90,42 @@ test('Facts Portal stories include TTS and comprehension quizzes', () => {
     assert.ok(slides.length >= 6 && slides.length <= 7, `${rel} should have 6–7 story cards`);
   }
 });
+
+test('Barcelona Facts stories use a WebP illustration on every card', () => {
+  const stories = [
+    'Park_Guell',
+    'Sagrada_Familia',
+    'Sant_Pau',
+    'Barcelona_Village_Food'
+  ];
+  const shelf = read('Facts_Portal/index.html');
+  assert.equal(/Facts_Portal\/(?:Park_Guell|Sagrada_Familia|Sant_Pau|Barcelona_Village_Food)\/[^"' ]+\.svg/.test(shelf), false);
+  assert.match(shelf, /Park_Guell\/img\/card-1\.webp/);
+  assert.match(shelf, /Sagrada_Familia\/img\/card-1\.webp/);
+  assert.match(shelf, /Sant_Pau\/img\/card-1\.webp/);
+  assert.match(shelf, /Barcelona_Village_Food\/img\/paella\.webp/);
+  assert.match(shelf, /Barcelona_Village_Food\/img\/churros\.webp/);
+  assert.match(shelf, /Barcelona_Village_Food\/img\/card-1\.webp/);
+
+  for (const folder of stories) {
+    const html = read(`Facts_Portal/${folder}/index.html`);
+    assert.equal(html.includes('.svg'), false, `${folder} should not reference SVG files`);
+    const slides = html.match(/<section class="slide[\s\S]*?<\/section>/g) || [];
+    assert.equal(slides.length, 7, `${folder} should have 7 story cards`);
+    slides.forEach((slide, index) => {
+      const src = `img/card-${index + 1}.webp`;
+      assert.match(slide, new RegExp(src.replace('.', '\\.')));
+      assert.equal(fs.existsSync(path.join(root, 'Facts_Portal', folder, src)), true, `${folder}/${src}`);
+    });
+    const leftoverSvg = fs.readdirSync(path.join(root, 'Facts_Portal', folder)).filter((name) => name.endsWith('.svg'));
+    assert.deepEqual(leftoverSvg, [], `${folder} should not keep unused SVG files`);
+  }
+
+  const village = read('Facts_Portal/Barcelona_Village_Food/index.html');
+  for (const dish of ['paella', 'tapas', 'churros']) {
+    assert.match(village, new RegExp(`img/${dish}\\.webp`));
+    assert.equal(fs.existsSync(path.join(root, 'Facts_Portal/Barcelona_Village_Food/img', `${dish}.webp`)), true);
+  }
+  assert.match(read('Facts_Portal/portal.css'), /aspect-ratio:\s*4\s*\/\s*3/);
+  assert.match(read('Facts_Portal/portal.css'), /object-fit:\s*cover/);
+});

@@ -82,8 +82,12 @@
         const petStore = getStore();
         if (!petStore || !amount) return petStore ? petStore.load() : null;
 
-        const state = petStore.load();
+        let state = petStore.load();
         state.coins += amount;
+        if (PetState && PetState.isTraveling && PetState.isTraveling(state)) {
+            const home = PetState.arriveFromTrip(state);
+            if (home && home.ok) state = home.state;
+        }
         const saved = petStore.save(state);
         const label = opts.label ? ` · ${opts.label}` : '';
         showToast(`🦜 +${amount} coins for Paco!${label}`);
@@ -108,6 +112,10 @@
         const trait = traitForSource(source);
         if (trait) state.traits[trait] = (state.traits[trait] || 0) + 1;
         state = PetState.markDailyQuest(state, 'learn');
+        if (PetState.isTraveling && PetState.isTraveling(state)) {
+            const home = PetState.arriveFromTrip(state);
+            if (home && home.ok) state = home.state;
+        }
         const saved = petStore.save(state);
         const nice = label ? ` · ${label}` : '';
         showToast(`🦜 +${ROUND_COINS} coins for Paco! +1 Travel Energy · +${ROUND_XP} XP${nice}`);

@@ -754,3 +754,107 @@ test('Paco mobile audio, three tabs, and learning-game anchors stay kid-ready', 
   assert.match(css, /-webkit-tap-highlight-color/);
   assert.match(css, /\.jump-card:active/);
 });
+
+test('food reactions stay distinct and still respect the daily feed cap', () => {
+  const day = new Date('2026-12-24T12:00:00');
+  const apple = PetState.foodReaction('apple', true);
+  const churro = PetState.foodReaction('churro', true);
+  const lemon = PetState.foodReaction('lemon', true);
+  assert.equal(apple.speech, 'Crisp and sweet! Yum!');
+  assert.equal(churro.speech, 'Barcelona churro! Best treat ever!');
+  assert.equal(lemon.speech, 'Whoa! Super sour! Brrr!');
+  assert.equal(apple.motion, 'crunch');
+  assert.equal(churro.motion, 'spin');
+  assert.equal(lemon.motion, 'sour');
+
+  let state = PetState.normalizeState({ coins: 20, intimacy_xp: 0, happiness: 80, traits: { curious: 0, clever: 0, kind: 0 } });
+  const fedApple = PetState.applyCare(state, 'feed', { food: 'apple', date: day });
+  assert.equal(fedApple.speech, 'Crisp and sweet! Yum!');
+  const fedChurro = PetState.applyCare(fedApple.state, 'feed', { food: 'churro', date: day });
+  assert.equal(fedChurro.speech, 'Barcelona churro! Best treat ever!');
+  const fedLemon = PetState.applyCare(fedChurro.state, 'feed', { food: 'lemon', date: day });
+  assert.equal(fedLemon.speech, 'Whoa! Super sour! Brrr!');
+  assert.equal(PetState.careCount(fedLemon.state, 'feed', day), 3);
+  const extra = PetState.applyCare(fedLemon.state, 'feed', { food: 'lemon', date: day });
+  assert.equal(extra.rewarded, false);
+  assert.equal(extra.speech, 'I am nicely full for today!');
+  assert.equal(extra.state.coins, fedLemon.state.coins);
+});
+
+test('travel packing leaves Paco away, then mailbox return never strands May', () => {
+  let state = PetState.normalizeState({ travel_energy: 3, coins: 20 });
+  const blocked = PetState.departOnTrip(PetState.normalizeState({ travel_energy: 1 }), { snack: 'apple', charm: 'clover' });
+  assert.equal(blocked.ok, false);
+
+  const packed = PetState.departOnTrip(state, {
+    snack: 'churro',
+    charm: 'compass',
+    postcardId: 'bcn-park-guell',
+    now: Date.parse('2026-12-24T12:00:00.000Z')
+  });
+  assert.equal(packed.ok, true);
+  assert.equal(packed.state.travel_energy, 0);
+  assert.equal(PetState.isTraveling(packed.state), true);
+  assert.equal(packed.city, 'barcelona');
+  assert.equal(packed.state.postcards.includes('bcn-park-guell'), false);
+  assert.equal(PetState.canDepart(packed.state), false);
+
+  const waiting = PetState.maybeArriveFromTrip(packed.state, Date.parse('2026-12-24T12:00:10.000Z'));
+  assert.equal(waiting.arrived, false);
+  assert.equal(PetState.isTraveling(waiting.state), true);
+
+  const called = PetState.arriveFromTrip(packed.state);
+  assert.equal(called.ok, true);
+  assert.equal(PetState.isTraveling(called.state), false);
+  assert.equal(PetState.hasUnreadMail(called.state), true);
+  assert.ok(called.state.postcards.includes('bcn-park-guell'));
+  assert.ok(called.postcard);
+
+  const opened = PetState.openMailbox(called.state);
+  assert.equal(opened.ok, true);
+  assert.equal(PetState.hasUnreadMail(opened.state), false);
+  assert.equal(opened.postcard.id, 'bcn-park-guell');
+
+  const timed = PetState.departOnTrip(PetState.normalizeState({ ...opened.state, travel_energy: 3 }), {
+    snack: 'apple',
+    charm: 'mosaic',
+    postcardId: 'bcn-sagrada',
+    now: Date.parse('2026-12-24T13:00:00.000Z')
+  });
+  const auto = PetState.maybeArriveFromTrip(timed.state, Date.parse('2026-12-24T13:00:26.000Z'));
+  assert.equal(auto.arrived, true);
+  assert.equal(PetState.hasUnreadMail(auto.state), true);
+
+  const storage = PetState.memoryStorage();
+  const store = PetState.createPetStore({ storage, fetch: async () => { throw new Error('offline'); } });
+  store.save(PetState.normalizeState({ travel_energy: 3, coins: 20 }));
+  const flying = PetState.departOnTrip(store.load(), { snack: 'seeds', charm: 'clover', postcardId: 'paris-mona', now: Date.now() });
+  store.save(flying.state);
+  PetRewards.setStore(store);
+  const afterGame = PetRewards.awardRound('word-match', 'Word Match round');
+  assert.equal(PetState.isTraveling(afterGame), false);
+  assert.equal(PetState.hasUnreadMail(afterGame), true);
+  PetRewards.setStore(null);
+});
+
+test('hands-on play markup keeps drag food, rubbing, catch game, packing, and unstretched sprites', () => {
+  const html = read('Parakeet_Pet/index.html');
+  const css = read('Parakeet_Pet/pet.css');
+  const js = read('Parakeet_Pet/pet.js');
+  assert.match(html, /data-food="apple"/);
+  assert.match(html, /data-food="churro"/);
+  assert.match(html, /data-food="lemon"/);
+  assert.match(html, /Pack Paco's Backpack/);
+  assert.match(html, /Fly Away!/);
+  assert.match(html, /Call Paco Home/);
+  assert.match(html, /id="mail-box"/);
+  assert.match(html, /id="catch-layer"/);
+  assert.match(html, /id="game-exit"/);
+  assert.match(js, /pointerdown/);
+  assert.match(js, /startCatchGame/);
+  assert.match(js, /Crisp and sweet! Yum!|foodReaction|applyCare/);
+  assert.match(css, /\.pet-sprite[\s\S]*object-fit:\s*contain/);
+  assert.match(css, /\.travel-flight img[\s\S]*object-fit:\s*contain/);
+  assert.match(css, /aspect-ratio:\s*1\s*\/\s*1/);
+  assert.match(css, /touch-action:\s*none/);
+});

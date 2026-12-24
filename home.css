@@ -25,12 +25,63 @@
     border: 2px solid #eadfcb;
 }
 
-.paco-banner img {
+.paco-portrait {
+    position: relative;
+    display: block;
     width: 6.5rem;
     height: 6.5rem;
+}
+
+.paco-banner img,
+.paco-widget img {
+    width: 6.5rem;
+    height: 6.5rem;
+    aspect-ratio: 1 / 1;
     object-fit: contain;
+    object-position: center;
     background: #f7f3ea;
     border-radius: 1.1rem;
+}
+
+.paco-beret {
+    position: absolute;
+    top: -8%;
+    left: 22%;
+    width: 56%;
+    pointer-events: none;
+}
+
+.paco-beret svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.paco-flight-badge {
+    position: absolute;
+    right: -0.2rem;
+    bottom: -0.15rem;
+    font-size: 1.05rem;
+    line-height: 1;
+}
+
+.paco-mail-dot {
+    position: absolute;
+    top: -0.2rem;
+    right: -0.2rem;
+    width: 0.95rem;
+    height: 0.95rem;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #ffe27a, #e23b3b 62%);
+    box-shadow: 0 0 0 2px #fffefa, 0 0 10px rgba(226, 59, 59, 0.85);
+}
+
+.paco-live-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+    font-weight: 700;
+    color: var(--ink);
 }
 
 .paco-copy {
@@ -58,7 +109,9 @@
         padding: 1rem 1.15rem;
     }
 
-    .paco-banner img {
+    .paco-portrait,
+    .paco-banner img,
+    .paco-widget img {
         width: 8.5rem;
         height: 8.5rem;
     }

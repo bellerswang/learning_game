@@ -20,7 +20,27 @@
     const CARE_PREFIX = 'care:';
     const CARE_CAP = 3;
     const CARE_ACTIONS = ['feed', 'pet', 'play'];
+    const TRIP_PREFIX = 'trip:';
+    const MAIL_PREFIX = 'mail:';
+    const TRAVEL_AWAY_MS = 25000;
     const SLEEP_AFTER_MS = 48 * 60 * 60 * 1000;
+    const FOODS = {
+        apple: { id: 'apple', title: 'Apple', emoji: '🍎', speech: 'Crisp and sweet! Yum!', extraSpeech: 'I am nicely full for today!', happiness: 12, motion: 'crunch', sfx: 'crunch' },
+        seeds: { id: 'seeds', title: 'Seeds', emoji: '🌾', speech: 'Thank you! Seeds are my favourite snack.', extraSpeech: 'I am nicely full for today!', happiness: 10, motion: 'crunch', sfx: 'crunch' },
+        churro: { id: 'churro', title: 'Churro', emoji: '🥨', speech: 'Barcelona churro! Best treat ever!', extraSpeech: 'I am nicely full for today!', happiness: 12, motion: 'spin', sfx: 'spin' },
+        lemon: { id: 'lemon', title: 'Lemon', emoji: '🍋', speech: 'Whoa! Super sour! Brrr!', extraSpeech: 'I am nicely full for today!', happiness: 8, motion: 'sour', sfx: 'sour' }
+    };
+    const PACK_SNACKS = [
+        { id: 'apple', title: 'Apple', emoji: '🍎' },
+        { id: 'churro', title: 'Churro', emoji: '🥨' },
+        { id: 'seeds', title: 'Seeds', emoji: '🌾' }
+    ];
+    const PACK_CHARMS = [
+        { id: 'mosaic', title: 'Mosaic Tile', emoji: '🟦' },
+        { id: 'compass', title: 'Tiny Compass', emoji: '🧭' },
+        { id: 'clover', title: 'Clover', emoji: '🍀' }
+    ];
+    const CITY_TITLES = { barcelona: 'Barcelona', paris: 'Paris', london: 'London' };
     const SUPABASE_URL = 'https://bcvtxmlzdqqmwmxntqoi.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_QuPDnIuCaC9-dGv6TrT_qA_yV_HjfGS';
     const DEFAULT_ITEMS = ['barcelona_hat'];
@@ -357,7 +377,7 @@
 
     function isMetaItem(id) {
         const value = String(id || '');
-        return value.startsWith(QUIZ_PREFIX) || value.startsWith(QUEST_PREFIX) || value.startsWith(STORY_PREFIX) || value.startsWith(CARE_PREFIX);
+        return value.startsWith(QUIZ_PREFIX) || value.startsWith(QUEST_PREFIX) || value.startsWith(STORY_PREFIX) || value.startsWith(CARE_PREFIX) || value.startsWith(TRIP_PREFIX) || value.startsWith(MAIL_PREFIX);
     }
 
     function careActionKey(action) {
@@ -408,7 +428,7 @@
         const key = careActionKey(action);
         const remaining = remainingCare(current, key, date);
         const rewarded = remaining > 0;
-        const food = opts.food === 'seeds' ? 'seeds' : 'apple';
+        const food = foodById(opts.food).id;
 
         if (!key) {
             return {
@@ -442,7 +462,8 @@
             const next = recordCareUse(current, key, date);
             if (key === 'feed') {
                 next.coins -= FEED_COST;
-                next.happiness = Math.min(100, next.happiness + (food === 'apple' ? 12 : 10));
+                const treat = foodById(food);
+                next.happiness = Math.min(100, next.happiness + treat.happiness);
                 next.intimacy_xp += 5;
                 next.traits.kind += 1;
                 return {
@@ -450,8 +471,11 @@
                     rewarded: true,
                     state: normalizeState(next),
                     remaining: remainingCare(next, key, date),
-                    speech: food === 'apple' ? 'Yum! This apple is crunchy and sweet.' : 'Thank you! Seeds are my favourite snack.',
+                    speech: treat.speech,
                     sprite: 'eating',
+                    motion: treat.motion,
+                    sfx: treat.sfx,
+                    food: treat.id,
                     coins_delta: -FEED_COST,
                     xp_delta: 5,
                     kind_delta: 1
@@ -501,9 +525,30 @@
             remaining: 0,
             speech: extraSpeech,
             sprite: key === 'play' ? 'excited' : key === 'feed' ? 'happy' : 'happy',
+            motion: key === 'feed' ? foodById(food).motion : key === 'play' ? 'play' : 'pet',
+            sfx: key === 'feed' ? foodById(food).sfx : key === 'play' ? 'chirp' : 'chime',
+            food: key === 'feed' ? food : null,
             coins_delta: 0,
             xp_delta: 0,
             kind_delta: 0
+        };
+    }
+
+    function foodById(id) {
+        const key = String(id || '');
+        return FOODS[key] || FOODS.apple;
+    }
+
+    function foodReaction(id, rewarded) {
+        const treat = foodById(id);
+        return {
+            id: treat.id,
+            title: treat.title,
+            emoji: treat.emoji,
+            speech: rewarded === false ? treat.extraSpeech : treat.speech,
+            motion: treat.motion,
+            sfx: treat.sfx,
+            happiness: treat.happiness
         };
     }
 
@@ -646,6 +691,9 @@
             const token = String(id).startsWith(STORY_PREFIX) ? String(id) : STORY_PREFIX + id;
             if (!items.includes(token)) items.push(token);
         });
+        const reconciledItems = reconcileTravelItems(items);
+        items.length = 0;
+        reconciledItems.forEach((id) => items.push(id));
         const postcards = parseList(raw.postcards, []);
         const stickers = parseList(raw.stickers, []);
         const decorations = parseList(raw.decorations, []);
@@ -721,7 +769,7 @@
             intimacy_level: levelFromXp(xp),
             happiness: Math.max(local.happiness, remote.happiness),
             wearing_hat: newer.wearing_hat,
-            items: unionIds(local.items, remote.items),
+            items: reconcileTravelItems(unionIds(local.items, remote.items)),
             last_checkin_date: laterDate(local.last_checkin_date, remote.last_checkin_date),
             last_interaction_at: laterStamp(local.last_interaction_at, remote.last_interaction_at),
             updated_at: laterStamp(local.updated_at, remote.updated_at),
@@ -809,6 +857,239 @@
             unlockedScene,
             sticker: droppedSticker,
             duplicate: !postcard
+        };
+    }
+
+    function itemValue(items, prefix) {
+        const hit = (items || []).find((id) => String(id).startsWith(prefix));
+        return hit ? String(hit).slice(prefix.length) : '';
+    }
+
+    function stripPrefixed(items, prefixes) {
+        return (items || []).filter((id) => !prefixes.some((prefix) => String(id).startsWith(prefix)));
+    }
+
+    function cityTitle(city) {
+        return CITY_TITLES[city] || 'a sunny city';
+    }
+
+    function tripInfo(state) {
+        const items = (state && state.items) || [];
+        const away = items.includes(`${TRIP_PREFIX}away`);
+        const started = Number(itemValue(items, `${TRIP_PREFIX}started:`)) || 0;
+        const city = itemValue(items, `${TRIP_PREFIX}city:`) || 'barcelona';
+        return {
+            away,
+            started,
+            city,
+            cityTitle: cityTitle(city),
+            snack: itemValue(items, `${TRIP_PREFIX}snack:`) || '',
+            charm: itemValue(items, `${TRIP_PREFIX}charm:`) || '',
+            postcardId: itemValue(items, `${TRIP_PREFIX}card:`) || ''
+        };
+    }
+
+    function mailInfo(state) {
+        const items = (state && state.items) || [];
+        const pending = items.includes(`${MAIL_PREFIX}pending`);
+        const postcardId = itemValue(items, `${MAIL_PREFIX}card:`) || '';
+        return {
+            pending,
+            postcardId,
+            postcard: postcardId ? postcardById(postcardId) : null,
+            stickerId: itemValue(items, `${MAIL_PREFIX}sticker:`) || '',
+            unlockedScene: itemValue(items, `${MAIL_PREFIX}unlock:`) || '',
+            duplicate: items.includes(`${MAIL_PREFIX}dup`)
+        };
+    }
+
+    function isTraveling(state) {
+        return tripInfo(state).away;
+    }
+
+    function hasUnreadMail(state) {
+        return mailInfo(state).pending;
+    }
+
+    function canDepart(state) {
+        const current = normalizeState(state);
+        return current.travel_energy >= TRAVEL_COST && !isTraveling(current) && !hasUnreadMail(current);
+    }
+
+    function nextTripCity(state) {
+        const postcard = pickPostcard(normalizeState(state));
+        return postcard ? postcard.city : 'barcelona';
+    }
+
+    function packSnack(id) {
+        return PACK_SNACKS.find((item) => item.id === id) || PACK_SNACKS[0];
+    }
+
+    function packCharm(id) {
+        return PACK_CHARMS.find((item) => item.id === id) || PACK_CHARMS[0];
+    }
+
+    function departOnTrip(state, options) {
+        const opts = options || {};
+        const current = normalizeState(state);
+        if (isTraveling(current)) {
+            return { ok: false, state: current, error: 'Paco is already flying' };
+        }
+        if (hasUnreadMail(current)) {
+            return { ok: false, state: current, error: 'Open the mailbox first' };
+        }
+        if (current.travel_energy < TRAVEL_COST) {
+            return { ok: false, state: current, error: 'Need 3 Travel Energy' };
+        }
+        const snack = packSnack(opts.snack);
+        const charm = packCharm(opts.charm);
+        const postcard = pickPostcard(current, opts.postcardId);
+        const city = postcard ? postcard.city : nextTripCity(current);
+        const started = opts.now == null ? Date.now() : Number(opts.now);
+        current.travel_energy = Math.max(0, current.travel_energy - TRAVEL_COST);
+        current.items = stripPrefixed(current.items, [TRIP_PREFIX, MAIL_PREFIX]);
+        current.items.push(`${TRIP_PREFIX}away`);
+        current.items.push(`${TRIP_PREFIX}started:${started}`);
+        current.items.push(`${TRIP_PREFIX}city:${city}`);
+        current.items.push(`${TRIP_PREFIX}snack:${snack.id}`);
+        current.items.push(`${TRIP_PREFIX}charm:${charm.id}`);
+        if (postcard) current.items.push(`${TRIP_PREFIX}card:${postcard.id}`);
+        return {
+            ok: true,
+            state: normalizeState(current),
+            city,
+            cityTitle: cityTitle(city),
+            snack,
+            charm,
+            postcard,
+            started
+        };
+    }
+
+    function grantTripRewards(state, postcardId) {
+        const current = normalizeState(state);
+        const beforeScenes = current.unlocked_scenes.slice();
+        const postcard = pickPostcard(current, postcardId);
+        let droppedSticker = null;
+        if (postcard) {
+            current.postcards = unionIds(current.postcards, [postcard.id]);
+            if (postcard.sticker) current.stickers = unionIds(current.stickers, [postcard.sticker]);
+            droppedSticker = nextCitySticker(current, postcard.city);
+            if (droppedSticker) current.stickers = unionIds(current.stickers, [droppedSticker.id]);
+            else if (postcard.sticker) droppedSticker = STICKERS.find((item) => item.id === postcard.sticker) || null;
+        } else {
+            current.coins += 5;
+            droppedSticker = nextAnyCitySticker(current);
+            if (droppedSticker) current.stickers = unionIds(current.stickers, [droppedSticker.id]);
+        }
+        current.unlocked_scenes = unlockedScenesFor(current);
+        const unlockedScene = current.unlocked_scenes.find((id) => !beforeScenes.includes(id)) || null;
+        return {
+            state: current,
+            postcard,
+            unlockedScene,
+            sticker: droppedSticker,
+            duplicate: !postcard
+        };
+    }
+
+    function arriveFromTrip(state, options) {
+        const opts = options || {};
+        const current = normalizeState(state);
+        if (hasUnreadMail(current) && !isTraveling(current)) {
+            const mail = mailInfo(current);
+            return {
+                ok: true,
+                alreadyHome: true,
+                state: current,
+                postcard: mail.postcard,
+                unlockedScene: mail.unlockedScene || null,
+                sticker: mail.stickerId ? STICKERS.find((item) => item.id === mail.stickerId) || null : null,
+                duplicate: mail.duplicate
+            };
+        }
+        if (!isTraveling(current) && !opts.force) {
+            return { ok: false, state: current, error: 'Paco is already home' };
+        }
+        const trip = tripInfo(current);
+        const granted = grantTripRewards(current, trip.postcardId || opts.postcardId);
+        granted.state.items = stripPrefixed(granted.state.items, [TRIP_PREFIX, MAIL_PREFIX]);
+        granted.state.items.push(`${MAIL_PREFIX}pending`);
+        if (granted.postcard) granted.state.items.push(`${MAIL_PREFIX}card:${granted.postcard.id}`);
+        if (granted.sticker) granted.state.items.push(`${MAIL_PREFIX}sticker:${granted.sticker.id}`);
+        if (granted.unlockedScene) granted.state.items.push(`${MAIL_PREFIX}unlock:${granted.unlockedScene}`);
+        if (granted.duplicate) granted.state.items.push(`${MAIL_PREFIX}dup`);
+        return {
+            ok: true,
+            alreadyHome: false,
+            state: normalizeState(granted.state),
+            postcard: granted.postcard,
+            unlockedScene: granted.unlockedScene,
+            sticker: granted.sticker,
+            duplicate: granted.duplicate,
+            city: trip.city,
+            cityTitle: trip.cityTitle
+        };
+    }
+
+    function maybeArriveFromTrip(state, now) {
+        const current = normalizeState(state);
+        if (!isTraveling(current)) return { ok: false, arrived: false, state: current };
+        const trip = tripInfo(current);
+        const stamp = now == null ? Date.now() : Number(now);
+        if (trip.started && stamp - trip.started < TRAVEL_AWAY_MS) {
+            return { ok: true, arrived: false, state: current, remainingMs: TRAVEL_AWAY_MS - (stamp - trip.started) };
+        }
+        const arrived = arriveFromTrip(current);
+        return { ...arrived, arrived: true };
+    }
+
+    function openMailbox(state) {
+        const current = normalizeState(state);
+        const mail = mailInfo(current);
+        if (!mail.pending) {
+            return { ok: false, state: current, error: 'No postcard yet' };
+        }
+        current.items = stripPrefixed(current.items, [MAIL_PREFIX]);
+        return {
+            ok: true,
+            state: normalizeState(current),
+            postcard: mail.postcard,
+            unlockedScene: mail.unlockedScene || null,
+            sticker: mail.stickerId ? STICKERS.find((item) => item.id === mail.stickerId) || null : null,
+            duplicate: mail.duplicate
+        };
+    }
+
+    function reconcileTravelItems(items) {
+        const list = uniqueIds(items);
+        const pending = list.includes(`${MAIL_PREFIX}pending`);
+        if (pending) return stripPrefixed(list, [TRIP_PREFIX]);
+        return list;
+    }
+
+    function companionView(state, now) {
+        const current = normalizeState(state, now);
+        const trip = tripInfo(current);
+        const mail = mailInfo(current);
+        const sleepy = isSleepy(current, now);
+        let sprite = 'happy.webp';
+        if (trip.away) sprite = 'excited.webp';
+        else if (sleepy) sprite = 'sleepy.webp';
+        else if (current.wearing_hat || current.equipped_accessory === 'barcelona_hat') sprite = 'hat.webp';
+        return {
+            name: current.pet_name,
+            coins: current.coins,
+            energy: Math.min(3, Math.max(0, current.travel_energy)),
+            energyLabel: `${Math.min(3, Math.max(0, current.travel_energy))}/3`,
+            sprite,
+            spriteSrc: `Parakeet_Pet/assets/${sprite}`,
+            wearingHat: Boolean(current.wearing_hat || current.equipped_accessory === 'barcelona_hat'),
+            wearingBeret: current.equipped_accessory === 'paris_beret',
+            traveling: trip.away,
+            unreadMail: mail.pending,
+            sleepy,
+            cityTitle: trip.cityTitle
         };
     }
 
@@ -1276,6 +1557,12 @@
         STORY_PREFIX,
         CARE_PREFIX,
         CARE_CAP,
+        TRIP_PREFIX,
+        MAIL_PREFIX,
+        TRAVEL_AWAY_MS,
+        FOODS,
+        PACK_SNACKS,
+        PACK_CHARMS,
         SLEEP_AFTER_MS,
         SUPABASE_URL,
         SUPABASE_KEY,
@@ -1310,6 +1597,19 @@
         nextAnyCitySticker,
         canTravel,
         sendOnTrip,
+        foodById,
+        foodReaction,
+        tripInfo,
+        mailInfo,
+        isTraveling,
+        hasUnreadMail,
+        canDepart,
+        nextTripCity,
+        departOnTrip,
+        arriveFromTrip,
+        maybeArriveFromTrip,
+        openMailbox,
+        companionView,
         postcardById,
         shopItem,
         storyById,

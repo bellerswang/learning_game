@@ -61,3 +61,44 @@ test('homepage shows a prominent Paco balcony entry', () => {
   assert.match(html, /Parakeet_Pet\/index\.html/);
   assert.match(html, /Paco/);
 });
+
+test('homepage Paco companion widget reads live coins, energy, and mail', () => {
+  const PetState = require('../shared/pet_state.js');
+  assert.match(html, /id="paco-widget"/);
+  assert.match(html, /id="paco-widget-coins"/);
+  assert.match(html, /id="paco-widget-energy"/);
+  assert.match(html, /id="paco-widget-mail"/);
+  assert.match(html, /shared\/pet_state\.js/);
+  assert.match(html, /shared\/pet_rewards\.js/);
+  const homeJs = fs.readFileSync(path.join(root, 'home.js'), 'utf8');
+  assert.match(homeJs, /companionView/);
+  assert.match(fs.readFileSync(path.join(root, 'home.css'), 'utf8'), /object-fit:\s*contain/);
+
+  const idle = PetState.companionView(PetState.normalizeState({
+    pet_name: 'Paco',
+    coins: 42,
+    travel_energy: 2,
+    wearing_hat: true,
+    equipped_accessory: 'barcelona_hat'
+  }));
+  assert.equal(idle.name, 'Paco');
+  assert.equal(idle.coins, 42);
+  assert.equal(idle.energyLabel, '2/3');
+  assert.equal(idle.sprite, 'hat.webp');
+  assert.equal(idle.unreadMail, false);
+
+  const traveling = PetState.departOnTrip(PetState.normalizeState({ travel_energy: 3 }), {
+    snack: 'churro',
+    charm: 'clover',
+    postcardId: 'paris-mona',
+    now: Date.parse('2026-12-24T12:00:00.000Z')
+  });
+  const flying = PetState.companionView(traveling.state, Date.parse('2026-12-24T12:00:05.000Z'));
+  assert.equal(flying.traveling, true);
+  assert.equal(flying.sprite, 'excited.webp');
+
+  const home = PetState.arriveFromTrip(traveling.state);
+  const mailed = PetState.companionView(home.state);
+  assert.equal(mailed.unreadMail, true);
+  assert.equal(mailed.traveling, false);
+});

@@ -69,6 +69,19 @@
                     <p class="stage-badge" id="stage-badge">Baby Chick</p>
                 </div>
                 <p class="unlock-banner" id="unlock-banner" hidden></p>
+                <p class="away-note" id="away-note" hidden></p>
+                <button class="call-home" id="call-home" type="button" hidden>Call Paco Home</button>
+                <button class="mail-box" id="mail-box" type="button" hidden aria-label="Open mailbox">📬</button>
+                <div class="catch-layer" id="catch-layer" hidden>
+                    <div class="catch-hud">
+                        <strong class="catch-score" id="catch-score">⭐ 0</strong>
+                        <button class="game-exit" id="game-exit" type="button">Exit</button>
+                    </div>
+                    <div class="catch-controls">
+                        <button class="game-nudge" id="game-left" type="button">← Hop</button>
+                        <button class="game-nudge" id="game-right" type="button">Hop →</button>
+                    </div>
+                </div>
                 <button class="pet-hit" id="pet-hit" type="button" aria-label="Tap Paco">
                     <span class="pet-shadow" aria-hidden="true"></span>
                     <span class="mood-float" id="mood-float" hidden></span>
@@ -107,6 +120,12 @@
                 <div class="snack-row" id="snack-row" hidden>
                     <button class="care-btn" id="feed-apple" type="button">🍎 Feed Apple · 5 coins · 3/3</button>
                     <button class="care-btn" id="feed-seeds" type="button">🌾 Feed Seeds · 5 coins · 3/3</button>
+                </div>
+                <div class="food-tray" id="food-tray" hidden>
+                    <button class="food-item" id="food-apple" type="button" data-food="apple"><span>🍎</span>Apple</button>
+                    <button class="food-item" id="food-churro" type="button" data-food="churro"><span>🥨</span>Churro</button>
+                    <button class="food-item" id="food-lemon" type="button" data-food="lemon"><span>🍋</span>Lemon</button>
+                    <button class="food-item" id="food-seeds" type="button" data-food="seeds"><span>🌾</span>Seeds</button>
                 </div>
                 <button class="gift-pill" id="checkin-pill" type="button" hidden>🎁 Daily gift</button>
 
@@ -234,6 +253,21 @@
             </div>
             <button class="care-btn" id="checkout-cancel" type="button">Maybe later</button>
         </form>
+    </div>
+
+    <div class="rename-overlay" id="pack-overlay" hidden>
+        <section class="rename-modal pack-modal" id="pack-modal" role="dialog" aria-labelledby="pack-title">
+            <h2 id="pack-title">Pack Paco's Backpack</h2>
+            <p>Pick 1 snack and 1 lucky charm, then fly away!</p>
+            <h3>Snack</h3>
+            <div class="pack-grid" id="pack-snacks"></div>
+            <h3>Lucky charm</h3>
+            <div class="pack-grid" id="pack-charms"></div>
+            <div class="rename-actions">
+                <button class="care-btn" id="pack-cancel" type="button">Maybe later</button>
+                <button class="care-btn trip-btn" id="pack-fly" type="button">Fly Away!</button>
+            </div>
+        </section>
     </div>
 
     <div class="travel-flight" id="travel-flight" hidden>

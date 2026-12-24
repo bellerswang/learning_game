@@ -38,6 +38,14 @@
         decor: document.getElementById('scene-decor'),
         unlockBanner: document.getElementById('unlock-banner'),
         sprite: document.getElementById('pet-sprite'),
+        stage: document.querySelector('.stage-card'),
+        fx: document.getElementById('scene-fx'),
+        mood: document.getElementById('mood-float'),
+        feedBtn: document.getElementById('feed-btn'),
+        feedApple: document.getElementById('feed-apple'),
+        feedSeeds: document.getElementById('feed-seeds'),
+        petTickle: document.getElementById('pet-tickle'),
+        playBtn: document.getElementById('play-btn'),
         accessory: document.getElementById('accessory-badge'),
         beret: document.getElementById('accessory-beret'),
         umbrella: document.getElementById('accessory-umbrella'),
@@ -89,6 +97,11 @@
     let checkoutState = null;
     let openPostcardId = null;
     let lastStats = null;
+    let idleTimer = null;
+    let zzzTimer = null;
+    const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const IDLE_MOVES = ['is-tilting', 'is-hopping', 'is-fluttering', 'mood'];
+    const MOOD_ICONS = ['♪', '✨', '💛'];
 
     function speak(text) {
         if (store.isMuted() || !text) return;
@@ -108,21 +121,145 @@
         return SPRITES.happy;
     }
 
-    function setSprite(src) {
-        els.sprite.src = src;
-        els.sprite.classList.remove('is-bouncing');
-        void els.sprite.offsetWidth;
-        els.sprite.classList.add('is-bouncing');
+    function clearMotionClasses() {
+        els.sprite.classList.remove(
+            'is-bouncing',
+            'is-feeding',
+            'is-petting',
+            'is-playing',
+            'is-tilting',
+            'is-hopping',
+            'is-fluttering',
+            'is-dozing'
+        );
     }
 
-    function say(text, sprite) {
+    function setSprite(src, motion) {
+        els.sprite.src = src;
+        clearMotionClasses();
+        void els.sprite.offsetWidth;
+        els.sprite.classList.add(motion || 'is-bouncing');
+    }
+
+    function say(text, sprite, motion) {
         els.bubble.textContent = text;
-        if (sprite) setSprite(sprite);
+        if (sprite) setSprite(sprite, motion);
         speak(text);
         clearTimeout(spriteTimer);
         spriteTimer = setTimeout(() => {
+            clearMotionClasses();
             els.sprite.src = idleSprite(store.load());
+            syncIdlePose();
         }, 2600);
+    }
+
+    function isEvening(now) {
+        const hour = (now instanceof Date ? now : new Date()).getHours();
+        return hour >= 19 || hour < 7;
+    }
+
+    function syncIdlePose() {
+        const dozing = sleepy || isEvening();
+        els.sprite.classList.toggle('is-dozing', dozing && !busy);
+        if (els.stage) els.stage.classList.toggle('is-evening', isEvening());
+        if (dozing) startZzz();
+        else stopZzz();
+    }
+
+    function spawnParticle(glyph, left, top) {
+        if (reduceMotion || !els.fx || !glyph) return;
+        const node = document.createElement('span');
+        node.className = 'scene-particle';
+        node.textContent = glyph;
+        node.style.left = left;
+        node.style.top = top;
+        els.fx.appendChild(node);
+        setTimeout(() => node.remove(), 1200);
+    }
+
+    function playCareFx(action) {
+        if (action === 'feed') {
+            setSprite(els.sprite.src, 'is-feeding');
+            spawnParticle('💛', '42%', '38%');
+            spawnParticle('💛', '58%', '34%');
+            spawnParticle('•', '48%', '52%');
+            spawnParticle('•', '54%', '56%');
+        } else if (action === 'pet') {
+            setSprite(els.sprite.src, 'is-petting');
+            spawnParticle('♪', '40%', '30%');
+            spawnParticle('💛', '60%', '28%');
+        } else if (action === 'play') {
+            setSprite(els.sprite.src, 'is-playing');
+            spawnParticle('✨', '50%', '24%');
+        }
+    }
+
+    function showMood(icon) {
+        if (!els.mood || reduceMotion) return;
+        els.mood.hidden = false;
+        els.mood.textContent = icon;
+        clearTimeout(showMood.timer);
+        showMood.timer = setTimeout(() => { els.mood.hidden = true; }, 1400);
+    }
+
+    function playIdleMicro() {
+        if (busy || reduceMotion || document.hidden) return;
+        const pick = IDLE_MOVES[Math.floor(Math.random() * IDLE_MOVES.length)];
+        if (pick === 'mood') {
+            showMood(MOOD_ICONS[Math.floor(Math.random() * MOOD_ICONS.length)]);
+            return;
+        }
+        if (sleepy) {
+            spawnParticle('Zzz', '62%', '18%');
+            return;
+        }
+        clearMotionClasses();
+        void els.sprite.offsetWidth;
+        els.sprite.classList.add(pick);
+        setTimeout(() => {
+            els.sprite.classList.remove(pick);
+            syncIdlePose();
+        }, 900);
+    }
+
+    function scheduleIdle() {
+        clearTimeout(idleTimer);
+        const wait = 4000 + Math.random() * 3000;
+        idleTimer = setTimeout(() => {
+            playIdleMicro();
+            scheduleIdle();
+        }, wait);
+    }
+
+    function startZzz() {
+        if (reduceMotion || zzzTimer) return;
+        zzzTimer = setInterval(() => {
+            if (!document.hidden) spawnParticle('Zzz', `${58 + Math.random() * 10}%`, `${14 + Math.random() * 8}%`);
+        }, 2200);
+    }
+
+    function stopZzz() {
+        clearInterval(zzzTimer);
+        zzzTimer = null;
+    }
+
+    function renderCareHints(state) {
+        const feedHint = window.PetState.careHint(state, 'feed');
+        const petHint = window.PetState.careHint(state, 'pet');
+        const playHint = window.PetState.careHint(state, 'play');
+        const feedFull = feedHint === 'Full!';
+        if (els.feedBtn) els.feedBtn.textContent = feedFull ? '🍎 Feed · Full!' : `🍎 Feed · ${feedHint}`;
+        if (els.petTickle) els.petTickle.textContent = petHint === 'Cuddles!' ? '💚 Pet / Tickle · Cuddles!' : `💚 Pet / Tickle · ${petHint}`;
+        if (els.playBtn) els.playBtn.textContent = playHint === 'Playtime!' ? '✨ Play · Playtime!' : `✨ Play · ${playHint}`;
+        if (els.feedApple) {
+            els.feedApple.textContent = feedFull ? '🍎 Feed Apple · Full!' : `🍎 Feed Apple · 5 coins · ${feedHint}`;
+        }
+        if (els.feedSeeds) {
+            els.feedSeeds.textContent = feedFull ? '🌾 Feed Seeds · Full!' : `🌾 Feed Seeds · 5 coins · ${feedHint}`;
+        }
+        [els.feedBtn, els.feedApple, els.feedSeeds, els.petTickle, els.playBtn].forEach((btn) => {
+            if (btn) btn.disabled = false;
+        });
     }
 
     function floatReward(text) {
@@ -393,6 +530,8 @@
         if (sleepy && !busy) {
             els.bubble.textContent = 'I missed you! Tap me to wake up!';
         }
+        renderCareHints(current);
+        syncIdlePose();
         noteRewards(current);
         renderDecor(current);
         renderAccessory(current);
@@ -405,7 +544,7 @@
         showTab(activeTab);
     }
 
-    function persist(mutator, event, speech, sprite) {
+    function persist(mutator, event, speech, sprite, motion) {
         const state = store.load();
         mutator(state);
         state.happiness = Math.min(100, state.happiness);
@@ -419,9 +558,35 @@
         render(saved);
         if (speech) {
             busy = true;
-            say(speech, sprite);
-            setTimeout(() => { busy = false; }, 2600);
+            say(speech, sprite, motion);
+            setTimeout(() => { busy = false; syncIdlePose(); }, 2600);
         }
+        return saved;
+    }
+
+    function spriteFromKey(key, state) {
+        if (key === 'eating') return SPRITES.eating;
+        if (key === 'excited') return SPRITES.excited;
+        if (key === 'sleepy') return SPRITES.sleepy;
+        if (key === 'hat') return SPRITES.hat;
+        return idleSprite(state || store.load());
+    }
+
+    function finishCare(result, action, source) {
+        const saved = store.save(result.state);
+        store.syncPush(saved, {
+            event_type: action === 'pet' ? 'pet' : action,
+            source: source || (action === 'pet' ? 'tickle' : 'pet'),
+            coins_delta: result.coins_delta,
+            xp_delta: result.xp_delta,
+            meta: { rewarded: Boolean(result.rewarded), remaining: result.remaining, food: source || null }
+        });
+        busy = true;
+        render(saved);
+        const motion = action === 'feed' ? 'is-feeding' : action === 'play' ? 'is-playing' : 'is-petting';
+        say(result.speech, spriteFromKey(result.sprite, saved), motion);
+        playCareFx(action);
+        setTimeout(() => { busy = false; syncIdlePose(); }, 2600);
         return saved;
     }
 
@@ -453,57 +618,28 @@
 
     function feed(kind) {
         if (!guardAwake()) return;
-        const state = store.load();
-        if (state.coins < window.PetState.FEED_COST) {
-            say('Let us play a learning game to earn more coins. You can still pet me or play!', idleSprite(state));
+        const result = window.PetState.applyCare(store.load(), 'feed', { food: kind });
+        if (!result.ok) {
+            say(result.speech, idleSprite(store.load()));
             return;
         }
-        persist((next) => {
-            next.coins -= window.PetState.FEED_COST;
-            next.happiness = Math.min(100, next.happiness + (kind === 'apple' ? 12 : 10));
-            next.intimacy_xp += 5;
-        }, {
-            event_type: 'feed',
-            source: kind,
-            coins_delta: -window.PetState.FEED_COST,
-            xp_delta: 5,
-            kind_care: true,
-            meta: { food: kind }
-        }, kind === 'apple' ? 'Yum! This apple is crunchy and sweet.' : 'Thank you! Seeds are my favourite snack.', SPRITES.eating);
+        finishCare(result, 'feed', kind);
         markCareQuest();
         render();
     }
 
     function petTickle() {
         if (!guardAwake()) return;
-        persist((state) => {
-            state.happiness = Math.min(100, state.happiness + 8);
-            state.intimacy_xp += 4;
-        }, {
-            event_type: 'pet',
-            source: 'tickle',
-            coins_delta: 0,
-            xp_delta: 4,
-            kind_care: true,
-            meta: {}
-        }, 'That tickles! I feel so happy.', SPRITES.happy);
+        const result = window.PetState.applyCare(store.load(), 'pet');
+        finishCare(result, 'pet', 'tickle');
         markCareQuest();
         render();
     }
 
     function play() {
         if (!guardAwake()) return;
-        persist((state) => {
-            state.happiness = Math.min(100, state.happiness + 10);
-            state.intimacy_xp += 6;
-        }, {
-            event_type: 'play',
-            source: 'pet',
-            coins_delta: 0,
-            xp_delta: 6,
-            kind_care: true,
-            meta: {}
-        }, 'Let us fly around the balcony!', SPRITES.excited);
+        const result = window.PetState.applyCare(store.load(), 'play');
+        finishCare(result, 'play', 'pet');
     }
 
     function toggleHat() {
@@ -863,11 +999,11 @@
     document.getElementById('feed-btn').addEventListener('click', () => {
         els.snackRow.hidden = !els.snackRow.hidden;
     });
-    document.getElementById('feed-apple').addEventListener('click', () => feed('apple'));
-    document.getElementById('feed-seeds').addEventListener('click', () => feed('seeds'));
-    document.getElementById('pet-tickle').addEventListener('click', petTickle);
+    els.feedApple.addEventListener('click', () => feed('apple'));
+    els.feedSeeds.addEventListener('click', () => feed('seeds'));
+    els.petTickle.addEventListener('click', petTickle);
     document.getElementById('toggle-hat').addEventListener('click', toggleHat);
-    document.getElementById('play-btn').addEventListener('click', play);
+    els.playBtn.addEventListener('click', play);
     document.getElementById('checkin-btn').addEventListener('click', checkIn);
     document.getElementById('travel-quick').addEventListener('click', () => {
         showTab('travel');
@@ -925,7 +1061,11 @@
         render(state, store.getStatus());
         sleepy = window.PetState.isSleepy(state);
         if (sleepy) say('I missed you! Tap me to wake up!', SPRITES.sleepy);
+        syncIdlePose();
     });
+
+    scheduleIdle();
+    syncIdlePose();
 
     document.addEventListener('visibilitychange', () => {
         if (!document.hidden) store.syncFromCloud().then((state) => render(state, store.getStatus()));

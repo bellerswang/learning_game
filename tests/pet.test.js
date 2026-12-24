@@ -580,6 +580,137 @@ test('late-game shop stories stay locked until all nine postcards are collected'
   assert.ok(PetState.SHOP.some((item) => item.id === 'spring_blossom'));
 });
 
+test('daily feed cap rewards three snacks, then stays free with no XP or Kind', () => {
+  const day = new Date('2026-12-24T12:00:00');
+  let state = PetState.normalizeState({ coins: 20, intimacy_xp: 0, happiness: 80, traits: { curious: 0, clever: 0, kind: 0 } });
+  for (let i = 0; i < 3; i += 1) {
+    const fed = PetState.applyCare(state, 'feed', { food: i === 1 ? 'seeds' : 'apple', date: day });
+    assert.equal(fed.ok, true);
+    assert.equal(fed.rewarded, true);
+    assert.equal(fed.coins_delta, -5);
+    assert.equal(fed.xp_delta, 5);
+    assert.equal(fed.kind_delta, 1);
+    state = fed.state;
+  }
+  assert.equal(state.coins, 5);
+  assert.equal(state.intimacy_xp, 15);
+  assert.equal(state.traits.kind, 3);
+  assert.equal(PetState.careCount(state, 'feed', day), 3);
+  assert.equal(PetState.careHint(state, 'feed', day), 'Full!');
+
+  const extra = PetState.applyCare(state, 'feed', { food: 'apple', date: day });
+  assert.equal(extra.ok, true);
+  assert.equal(extra.rewarded, false);
+  assert.equal(extra.coins_delta, 0);
+  assert.equal(extra.xp_delta, 0);
+  assert.equal(extra.kind_delta, 0);
+  assert.equal(extra.speech, 'I am nicely full for today!');
+  assert.equal(extra.state.coins, 5);
+  assert.equal(extra.state.intimacy_xp, 15);
+  assert.equal(extra.state.traits.kind, 3);
+  assert.equal(PetState.careCount(extra.state, 'feed', day), 3);
+
+  const broke = PetState.normalizeState({ ...extra.state, coins: 0 });
+  const freeWhenBroke = PetState.applyCare(broke, 'feed', { food: 'seeds', date: day });
+  assert.equal(freeWhenBroke.ok, true);
+  assert.equal(freeWhenBroke.rewarded, false);
+  assert.equal(freeWhenBroke.state.coins, 0);
+  assert.equal(freeWhenBroke.speech, 'I am nicely full for today!');
+});
+
+test('daily pet and play caps keep animation-ready extras with no XP or Kind', () => {
+  const day = new Date('2026-12-24T15:00:00');
+  let state = PetState.normalizeState({ intimacy_xp: 0, happiness: 70, traits: { curious: 0, clever: 0, kind: 0 } });
+  for (let i = 0; i < 3; i += 1) {
+    const pet = PetState.applyCare(state, 'pet', { date: day });
+    assert.equal(pet.rewarded, true);
+    assert.equal(pet.xp_delta, 4);
+    assert.equal(pet.kind_delta, 1);
+    state = pet.state;
+  }
+  assert.equal(state.intimacy_xp, 12);
+  assert.equal(state.traits.kind, 3);
+  assert.equal(PetState.careHint(state, 'pet', day), 'Cuddles!');
+  const extraPet = PetState.applyCare(state, 'pet', { date: day });
+  assert.equal(extraPet.ok, true);
+  assert.equal(extraPet.rewarded, false);
+  assert.equal(extraPet.xp_delta, 0);
+  assert.equal(extraPet.kind_delta, 0);
+  assert.equal(extraPet.state.intimacy_xp, 12);
+  assert.equal(extraPet.state.traits.kind, 3);
+  assert.match(extraPet.speech, /cuddle/i);
+
+  for (let i = 0; i < 3; i += 1) {
+    const played = PetState.applyCare(state, 'play', { date: day });
+    assert.equal(played.rewarded, true);
+    assert.equal(played.xp_delta, 6);
+    state = played.state;
+  }
+  assert.equal(state.intimacy_xp, 30);
+  assert.equal(state.traits.kind, 6);
+  assert.equal(PetState.careHint(state, 'play', day), 'Playtime!');
+  const extraPlay = PetState.applyCare(state, 'play', { date: day });
+  assert.equal(extraPlay.ok, true);
+  assert.equal(extraPlay.rewarded, false);
+  assert.equal(extraPlay.xp_delta, 0);
+  assert.equal(extraPlay.kind_delta, 0);
+  assert.equal(extraPlay.sprite, 'excited');
+  assert.equal(extraPlay.state.intimacy_xp, 30);
+  assert.equal(extraPlay.state.traits.kind, 6);
+});
+
+test('daily care caps reset on the next local day and merge by set-union', () => {
+  const today = new Date('2026-12-24T18:00:00');
+  const tomorrow = new Date('2026-12-25T09:00:00');
+  let iphone = PetState.defaultState();
+  iphone = PetState.applyCare(iphone, 'feed', { food: 'apple', date: today }).state;
+  iphone = PetState.applyCare(iphone, 'feed', { food: 'seeds', date: today }).state;
+  iphone = PetState.applyCare(iphone, 'pet', { date: today }).state;
+
+  let ipad = PetState.defaultState();
+  ipad = PetState.applyCare(ipad, 'feed', { food: 'apple', date: today }).state;
+  ipad = PetState.applyCare(ipad, 'play', { date: today }).state;
+  ipad = PetState.applyCare(ipad, 'play', { date: today }).state;
+
+  const merged = PetState.mergeStates(iphone, ipad);
+  const day = PetState.localDateKey(today);
+  assert.equal(PetState.careCount(merged, 'feed', today), 2);
+  assert.equal(PetState.careCount(merged, 'pet', today), 1);
+  assert.equal(PetState.careCount(merged, 'play', today), 2);
+  assert.ok(merged.items.includes(`care:${day}:feed:1`));
+  assert.ok(merged.items.includes(`care:${day}:feed:2`));
+  assert.ok(merged.items.includes(`care:${day}:pet:1`));
+  assert.ok(merged.items.includes(`care:${day}:play:1`));
+  assert.ok(merged.items.includes(`care:${day}:play:2`));
+  assert.equal(PetState.isMetaItem(`care:${day}:feed:1`), true);
+
+  assert.equal(PetState.careCount(merged, 'feed', tomorrow), 0);
+  assert.equal(PetState.remainingCare(merged, 'feed', tomorrow), 3);
+  const nextFeed = PetState.applyCare(merged, 'feed', { food: 'apple', date: tomorrow });
+  assert.equal(nextFeed.rewarded, true);
+  assert.equal(nextFeed.coins_delta, -5);
+  assert.equal(PetState.careCount(nextFeed.state, 'feed', tomorrow), 1);
+  assert.equal(PetState.careCount(nextFeed.state, 'feed', today), 2);
+});
+
+test('Paco care buttons stay labelled with remaining rewards and idle motion CSS is present', () => {
+  const html = read('Parakeet_Pet/index.html');
+  const css = read('Parakeet_Pet/pet.css');
+  const js = read('Parakeet_Pet/pet.js');
+  assert.match(html, /Feed · 3\/3/);
+  assert.match(html, /scene-ambient/);
+  assert.match(html, /scene-fx/);
+  assert.match(read('shared/pet_state.js'), /I am nicely full for today!/);
+  assert.match(js, /applyCare/);
+  assert.match(js, /prefers-reduced-motion/);
+  assert.match(css, /idle-breathe/);
+  assert.match(css, /prefers-reduced-motion:\s*reduce/);
+  assert.match(css, /is-feeding/);
+  assert.match(css, /is-petting/);
+  assert.match(css, /is-playing/);
+  assert.match(css, /is-dozing/);
+});
+
 test('V2 polish HUD, locked masks, and accessory art stay on the pet page', () => {
   const html = read('Parakeet_Pet/index.html');
   const css = read('Parakeet_Pet/pet.css');

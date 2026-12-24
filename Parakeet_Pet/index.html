@@ -51,10 +51,22 @@
         <div class="play-layout">
             <section class="stage-card" aria-label="Paco on the balcony">
                 <img class="stage-bg" id="stage-bg" src="assets/room-bg.webp" alt="Sunny Barcelona balcony with mosaic tiles" width="1024" height="640">
+                <div class="scene-ambient" id="scene-ambient" aria-hidden="true">
+                    <span class="sunbeam sunbeam-a"></span>
+                    <span class="sunbeam sunbeam-b"></span>
+                    <span class="sparkle sparkle-a">✨</span>
+                    <span class="sparkle sparkle-b">✨</span>
+                    <span class="sparkle sparkle-c">✦</span>
+                    <span class="petal petal-a">🌸</span>
+                    <span class="petal petal-b">🍃</span>
+                    <span class="petal petal-c">🌸</span>
+                </div>
                 <div class="scene-decor" id="scene-decor" aria-hidden="true"></div>
+                <div class="scene-fx" id="scene-fx" aria-hidden="true"></div>
                 <p class="unlock-banner" id="unlock-banner" hidden></p>
                 <button class="pet-hit" id="pet-hit" type="button" aria-label="Tap Paco">
                     <span class="pet-shadow" aria-hidden="true"></span>
+                    <span class="mood-float" id="mood-float" hidden></span>
                     <img class="pet-sprite" id="pet-sprite" src="assets/happy.webp" alt="Paco the monk parakeet" width="768" height="768">
                     <span class="accessory-layer accessory-beret" id="accessory-beret" hidden>
                         <svg viewBox="0 0 120 70" aria-hidden="true">
@@ -82,14 +94,14 @@
                 </div>
 
                 <div class="core-actions" aria-label="Feed, pet, play, travel">
-                    <button class="care-btn" id="feed-btn" type="button">🍎 Feed</button>
-                    <button class="care-btn" id="pet-tickle" type="button">💚 Pet / Tickle</button>
-                    <button class="care-btn" id="play-btn" type="button">✨ Play</button>
+                    <button class="care-btn" id="feed-btn" type="button">🍎 Feed · 3/3</button>
+                    <button class="care-btn" id="pet-tickle" type="button">💚 Pet / Tickle · 3/3</button>
+                    <button class="care-btn" id="play-btn" type="button">✨ Play · 3/3</button>
                     <button class="care-btn trip-quick" id="travel-quick" type="button">✈️ Travel</button>
                 </div>
                 <div class="snack-row" id="snack-row" hidden>
-                    <button class="care-btn" id="feed-apple" type="button">🍎 Feed Apple · 5 coins</button>
-                    <button class="care-btn" id="feed-seeds" type="button">🌾 Feed Seeds · 5 coins</button>
+                    <button class="care-btn" id="feed-apple" type="button">🍎 Feed Apple · 5 coins · 3/3</button>
+                    <button class="care-btn" id="feed-seeds" type="button">🌾 Feed Seeds · 5 coins · 3/3</button>
                 </div>
 
                 <div class="identity-row">

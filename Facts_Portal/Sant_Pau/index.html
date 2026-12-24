@@ -33,7 +33,7 @@
             <p class="story-status"><span id="card-number">Card 1 of 7</span> · Sant Pau</p>
 
             <section class="slide split" aria-labelledby="title-1">
-                <div class="art-side"><img src="hospital.svg" alt="Fairytale-looking Sant Pau hospital with towers and gardens" width="640" height="520"></div>
+                <div class="art-side"><img class="story-photo" src="img/card-1.webp" alt="A child pointing at the fairytale Sant Pau hospital with towers, mosaics and gardens" width="900" height="675"></div>
                 <div class="text-side">
                     <p class="kicker">A place we visited</p>
                     <h1 id="title-1">A fairytale <span class="accent">hospital</span></h1>
@@ -43,27 +43,33 @@
                 </div>
             </section>
 
-            <section class="slide wide" aria-labelledby="title-2" hidden>
-                <p class="kicker">01 · A real hospital</p>
-                <h2 id="title-2">Built to <span class="accent">care</span> for people</h2>
-                <p class="lead">Sant Pau was built as a real hospital. Doctors and nurses looked after patients here.</p>
-                <div class="two">
-                    <div class="fact"><span class="icon" aria-hidden="true">🏥</span><strong>A hospital</strong><p>A place where ill people get help.</p></div>
-                    <div class="fact"><span class="icon" aria-hidden="true">🏰</span><strong>A castle look</strong><p>The buildings were made beautiful on purpose.</p></div>
+            <section class="slide split" aria-labelledby="title-2" hidden>
+                <div class="art-side"><img class="story-photo" src="img/card-2.webp" alt="Nurses caring for children in a bright Sant Pau hospital ward" width="900" height="675"></div>
+                <div class="text-side">
+                    <p class="kicker">01 · A real hospital</p>
+                    <h2 id="title-2">Built to <span class="accent">care</span> for people</h2>
+                    <p class="lead">Sant Pau was built as a real hospital. Doctors and nurses looked after patients here.</p>
+                    <div class="two">
+                        <div class="fact"><span class="icon" aria-hidden="true">🏥</span><strong>A hospital</strong><p>A place where ill people get help.</p></div>
+                        <div class="fact"><span class="icon" aria-hidden="true">🏰</span><strong>A castle look</strong><p>The buildings were made beautiful on purpose.</p></div>
+                    </div>
+                    <div class="prompt">Would you guess this was a hospital just by looking?</div>
                 </div>
-                <div class="prompt">Would you guess this was a hospital just by looking?</div>
             </section>
 
-            <section class="slide wide" aria-labelledby="title-3" hidden>
-                <p class="kicker">02 · Gardens for healing</p>
-                <h2 id="title-3">Beautiful <span class="accent">gardens</span></h2>
-                <p class="lead">The architect believed beautiful gardens help patients heal faster. Trees, paths and flowers sat between the buildings.</p>
-                <div class="fact-chip">Fresh air and calm views can help people feel better.</div>
-                <div class="prompt">Where would you sit if you needed a quiet rest?</div>
+            <section class="slide split" aria-labelledby="title-3" hidden>
+                <div class="art-side"><img class="story-photo" src="img/card-3.webp" alt="A quiet garden path with flowers, trees and butterflies between Sant Pau buildings" width="900" height="675"></div>
+                <div class="text-side">
+                    <p class="kicker">02 · Gardens for healing</p>
+                    <h2 id="title-3">Beautiful <span class="accent">gardens</span></h2>
+                    <p class="lead">The architect believed beautiful gardens help patients heal faster. Trees, paths and flowers sat between the buildings.</p>
+                    <div class="fact-chip">Fresh air and calm views can help people feel better.</div>
+                    <div class="prompt">Where would you sit if you needed a quiet rest?</div>
+                </div>
             </section>
 
             <section class="slide split" aria-labelledby="title-4" hidden>
-                <div class="art-side"><img src="hospital.svg" alt="Sant Pau buildings now kept as a special heritage site" width="640" height="520"></div>
+                <div class="art-side"><img class="story-photo" src="img/card-4.webp" alt="Visitors walking through the flower gardens of the Sant Pau heritage site" width="900" height="675"></div>
                 <div class="text-side">
                     <p class="kicker">03 · A special world place</p>
                     <h2 id="title-4">A <span class="accent">UNESCO</span> site</h2>
@@ -74,7 +80,7 @@
             </section>
 
             <section class="slide split" aria-labelledby="title-5" hidden>
-                <div class="art-side"><img src="lights.svg" alt="Sant Pau gardens glowing with Christmas lights" width="640" height="520"></div>
+                <div class="art-side"><img class="story-photo" src="img/card-5.webp" alt="Sant Pau gardens glowing with Christmas lights under a starry night sky" width="900" height="675"></div>
                 <div class="text-side">
                     <p class="kicker">04 · Winter magic</p>
                     <h2 id="title-5">A garden of <span class="accent">lights</span></h2>
@@ -85,7 +91,7 @@
             </section>
 
             <section class="slide split" aria-labelledby="title-6" hidden>
-                <div class="art-side"><img src="lights.svg" alt="Christmas lights with a little prince figure in the garden" width="640" height="520"></div>
+                <div class="art-side"><img class="story-photo" src="img/card-6.webp" alt="Christmas lights showing the Little Prince, a fox and a rose at Sant Pau" width="900" height="675"></div>
                 <div class="text-side">
                     <p class="kicker">05 · A story in the lights</p>
                     <h2 id="title-6">The Little <span class="accent">Prince</span></h2>
@@ -95,17 +101,20 @@
                 </div>
             </section>
 
-            <section class="slide wide" aria-labelledby="title-7" hidden>
-                <p class="kicker">06 · Our Barcelona memory</p>
-                <h2 id="title-7">What will <span class="accent">you</span> remember?</h2>
-                <p class="lead">Choose a detail you noticed, or one you want to look for next time.</p>
-                <div class="memory-list" aria-label="Choose a detail to remember">
-                    <button class="memory" type="button" data-favourite="castle" aria-pressed="false">The castle look<small>Towers and colourful roofs.</small></button>
-                    <button class="memory" type="button" data-favourite="gardens" aria-pressed="false">Healing gardens<small>Trees and paths between buildings.</small></button>
-                    <button class="memory" type="button" data-favourite="lights" aria-pressed="false">Christmas lights<small>A magical garden after dark.</small></button>
+            <section class="slide split" aria-labelledby="title-7" hidden>
+                <div class="art-side"><img class="story-photo" src="img/card-7.webp" alt="A child remembering Sant Pau's castle look, healing gardens and Christmas lights" width="900" height="675"></div>
+                <div class="text-side">
+                    <p class="kicker">06 · Our Barcelona memory</p>
+                    <h2 id="title-7">What will <span class="accent">you</span> remember?</h2>
+                    <p class="lead">Choose a detail you noticed, or one you want to look for next time.</p>
+                    <div class="memory-list" aria-label="Choose a detail to remember">
+                        <button class="memory" type="button" data-favourite="castle" aria-pressed="false">The castle look<small>Towers and colourful roofs.</small></button>
+                        <button class="memory" type="button" data-favourite="gardens" aria-pressed="false">Healing gardens<small>Trees and paths between buildings.</small></button>
+                        <button class="memory" type="button" data-favourite="lights" aria-pressed="false">Christmas lights<small>A magical garden after dark.</small></button>
+                    </div>
+                    <p class="saved" id="memory-message" aria-live="polite">Your choice is saved only on this device.</p>
+                    <div class="prompt">Tell someone: “The architect planted gardens because…”</div>
                 </div>
-                <p class="saved" id="memory-message" aria-live="polite">Your choice is saved only on this device.</p>
-                <div class="prompt">Tell someone: “The architect planted gardens because…”</div>
             </section>
 
             <nav class="story-controls" aria-label="Story controls">

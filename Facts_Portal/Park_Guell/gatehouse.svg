@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 520" role="img" aria-labelledby="title desc">
+<title id="title">Park Güell gatehouses</title>
+<desc id="desc">Two gingerbread-like gatehouses with mushroom roofs at the park entrance.</desc>
+<rect width="640" height="520" rx="30" fill="#cfe8f6"/>
+<circle cx="88" cy="78" r="34" fill="#ffe08a"/>
+<path d="M0 430 Q180 400 320 430 T640 430 V520 H0Z" fill="#a8d0a4"/>
+<!-- left house -->
+<rect x="78" y="250" width="200" height="180" rx="12" fill="#f4e1c1" stroke="#b08960" stroke-width="5"/>
+<path d="M58 258 Q178 118 298 258 Z" fill="#e07a5f" stroke="#9c4a38" stroke-width="5"/>
+<circle cx="178" cy="168" r="16" fill="#fff3d6"/>
+<rect x="150" y="318" width="56" height="112" rx="8" fill="#7a4b32"/>
+<rect x="104" y="286" width="42" height="42" rx="8" fill="#8ecae6" stroke="#4a7c94" stroke-width="4"/>
+<rect x="214" y="286" width="42" height="42" rx="8" fill="#8ecae6" stroke="#4a7c94" stroke-width="4"/>
+<!-- right house -->
+<rect x="362" y="236" width="200" height="194" rx="12" fill="#f7ead0" stroke="#b08960" stroke-width="5"/>
+<path d="M342 244 Q462 96 582 244 Z" fill="#d96b4f" stroke="#9c4a38" stroke-width="5"/>
+<circle cx="462" cy="150" r="18" fill="#fff3d6"/>
+<rect x="434" y="318" width="56" height="112" rx="8" fill="#7a4b32"/>
+<rect x="388" y="278" width="42" height="42" rx="8" fill="#8ecae6" stroke="#4a7c94" stroke-width="4"/>
+<rect x="498" y="278" width="42" height="42" rx="8" fill="#8ecae6" stroke="#4a7c94" stroke-width="4"/>
+<!-- mosaic dots -->
+<g>
+  <circle cx="120" cy="250" r="6" fill="#3f7fd6"/>
+  <circle cx="140" cy="242" r="6" fill="#f4c430"/>
+  <circle cx="160" cy="250" r="6" fill="#ee785f"/>
+  <circle cx="500" cy="236" r="6" fill="#3f7fd6"/>
+  <circle cx="520" cy="228" r="6" fill="#f4c430"/>
+  <circle cx="540" cy="236" r="6" fill="#ee785f"/>
+</g>
+<text x="320" y="498" text-anchor="middle" font-family="system-ui,sans-serif" font-size="17" fill="#2e6d6a">Gatehouses · Park Güell</text>
+</svg>

@@ -9,6 +9,21 @@
     font-size: clamp(1.25rem, 3vw, 1.6rem);
 }
 
+.city-block {
+    margin: 0 0 1.5rem;
+}
+
+.city-block .shelf-title {
+    margin-bottom: 0.2rem;
+}
+
+.city-count {
+    margin: 0 0 0.85rem;
+    color: var(--muted);
+    font-size: 1.125rem;
+    font-weight: 700;
+}
+
 .topics {
     display: grid;
     gap: 1rem;

@@ -18,13 +18,15 @@
     <header class="shell-bar">
         <button class="shell-back" id="shell-back" type="button">← 返回</button>
         <h1 class="shell-title" id="shell-title">Facts Portal</h1>
-        <span class="shell-progress" id="shell-progress">3 stories</span>
+        <span class="shell-progress" id="shell-progress">7 stories</span>
     </header>
 
     <main class="shell-main">
-        <p class="portal-lead">Places we visited. Things we learned. Open a Paris story, listen, then try the quiz.</p>
-        <section aria-labelledby="stories-title">
-            <h2 class="shelf-title" id="stories-title">Explore a story</h2>
+        <p class="portal-lead">Places we visited. Things we learned. Open a Paris or Barcelona story, listen, then try the quiz.</p>
+
+        <section class="city-block" aria-labelledby="paris-title">
+            <h2 class="shelf-title" id="paris-title">Paris</h2>
+            <p class="city-count">3 stories</p>
             <div class="topics">
                 <a class="topic" href="./Mona_Lisa/index.html">
                     <div class="art"><img src="./Mona_Lisa/mona-lisa.webp" alt="Leonardo da Vinci's Mona Lisa" width="960" height="1435"></div>
@@ -61,6 +63,56 @@
                 </a>
             </div>
         </section>
+
+        <section class="city-block" aria-labelledby="barcelona-title">
+            <h2 class="shelf-title" id="barcelona-title">Barcelona</h2>
+            <p class="city-count">4 stories</p>
+            <div class="topics">
+                <a class="topic" href="./Park_Guell/index.html">
+                    <div class="art"><img src="./Park_Guell/dragon.svg" alt="Illustration of El Drac, the mosaic lizard at Park Güell" width="640" height="520"></div>
+                    <div class="copy">
+                        <span class="label">Park · Barcelona, Spain</span>
+                        <h2>Park Güell</h2>
+                        <p>Meet Gaudí, broken-tile mosaics, gingerbread gatehouses and the colourful dragon El Drac.</p>
+                        <span class="cta">Open story →</span>
+                    </div>
+                </a>
+                <a class="topic" href="./Sagrada_Familia/index.html">
+                    <div class="art"><img src="./Sagrada_Familia/church.svg" alt="Illustration of the Sagrada Família towers" width="640" height="520"></div>
+                    <div class="copy">
+                        <span class="label">Church · Barcelona, Spain</span>
+                        <h2>Sagrada Família</h2>
+                        <p>A church started in 1882 and still being built, with tree-like towers and rainbow glass.</p>
+                        <span class="cta">Open story →</span>
+                    </div>
+                </a>
+                <a class="topic" href="./Sant_Pau/index.html">
+                    <div class="art"><img src="./Sant_Pau/hospital.svg" alt="Illustration of the fairytale Sant Pau hospital" width="640" height="520"></div>
+                    <div class="copy">
+                        <span class="label">Heritage · Barcelona, Spain</span>
+                        <h2>Sant Pau</h2>
+                        <p>A fairytale hospital with healing gardens, now a UNESCO site that sparkles at Christmas.</p>
+                        <span class="cta">Open story →</span>
+                    </div>
+                </a>
+                <a class="topic" href="./Barcelona_Village_Food/index.html">
+                    <div class="art">
+                        <div class="food-gallery" aria-hidden="true">
+                            <img src="./Barcelona_Village_Food/paella.svg" alt="">
+                            <img src="./Barcelona_Village_Food/churros.svg" alt="">
+                            <img src="./Barcelona_Village_Food/village.svg" alt="">
+                        </div>
+                    </div>
+                    <div class="copy">
+                        <span class="label">Village · Barcelona, Spain</span>
+                        <h2>Spanish Village &amp; Treats</h2>
+                        <p>Poble Espanyol, Natalis, Caga Tió, plus paella, tapas, churros and a Menú del Día.</p>
+                        <span class="cta">Open story →</span>
+                    </div>
+                </a>
+            </div>
+        </section>
+
         <p class="hint">More discoveries can join this shelf after your next adventure.</p>
     </main>
 

@@ -453,3 +453,146 @@ test('caring for Paco only adds Kind and never reduces traits', () => {
   const again = PetState.addTrait(next, 'kind', -4);
   assert.equal(again.traits.kind, 2);
 });
+
+test('postcard quiz coins are awarded only once per question', () => {
+  let state = PetState.normalizeState({
+    coins: 20,
+    postcards: ['bcn-park-guell'],
+    traits: { curious: 0, clever: 0, kind: 0 }
+  });
+  const first = PetState.answerPostcard(state, 'bcn-park-guell', 0, 'El Drac');
+  assert.equal(first.ok, true);
+  assert.equal(first.bonus, 4);
+  assert.equal(first.state.coins, 24);
+  assert.ok(first.state.answered_quizzes.includes('bcn-park-guell:0'));
+  assert.ok(first.state.items.includes('quiz:bcn-park-guell:0'));
+
+  const replay = PetState.answerPostcard(first.state, 'bcn-park-guell', 0, 'El Drac');
+  assert.equal(replay.ok, true);
+  assert.equal(replay.bonus, 0);
+  assert.equal(replay.replay, true);
+  assert.equal(replay.state.coins, 24);
+
+  const merged = PetState.mergeStates(
+    first.state,
+    PetState.normalizeState({
+      coins: 10,
+      items: ['barcelona_hat', 'quiz:paris-mona:0'],
+      answered_quizzes: ['paris-mona:0'],
+      updated_at: '2026-12-24T18:00:00.000Z'
+    })
+  );
+  assert.ok(merged.answered_quizzes.includes('bcn-park-guell:0'));
+  assert.ok(merged.answered_quizzes.includes('paris-mona:0'));
+  assert.ok(merged.items.includes('quiz:bcn-park-guell:0'));
+  assert.ok(merged.items.includes('quiz:paris-mona:0'));
+});
+
+test('shop altogether checkout builds a real two-item or double-quantity sum', () => {
+  const apple = PetState.shopItem('apple');
+  const challenge = PetState.makeCheckoutChallenge(apple, { kind: 'altogether' });
+  assert.match(challenge.prompt, /altogether/i);
+  assert.notEqual(challenge.answer, apple.price);
+  assert.ok(challenge.answer > apple.price);
+  assert.equal(challenge.answer, challenge.price + challenge.extraPrice);
+
+  const beret = PetState.makeCheckoutChallenge(PetState.shopItem('paris_beret'), { kind: 'altogether' });
+  assert.notEqual(beret.answer, PetState.shopItem('paris_beret').price);
+  assert.ok(beret.prompt.includes('paris') || beret.prompt.includes('Paris') || beret.prompt.includes('Beret') || beret.extraPrice > 0);
+});
+
+test('learning rounds grant intimacy XP and no longer dump every sticker at once', () => {
+  const storage = PetState.memoryStorage();
+  const store = PetState.createPetStore({ storage, fetch: async () => { throw new Error('offline'); } });
+  PetRewards.setStore(store);
+  const first = PetRewards.awardRound('word-match', 'Word Match round');
+  assert.equal(first.intimacy_xp, 15);
+  assert.equal(first.coins, 30);
+  assert.equal(first.travel_energy, 1);
+  assert.deepEqual(first.stickers, []);
+  const second = PetRewards.awardRound('smart-blocks', 'Smart Blocks round');
+  assert.equal(second.intimacy_xp, 30);
+  assert.equal(second.intimacy_level, 2);
+  PetRewards.setStore(null);
+});
+
+test('city trips drop stickers that match the postcard city', () => {
+  let state = PetState.normalizeState({ travel_energy: 3, stickers: [] });
+  const trip = PetState.sendOnTrip(state, { postcardId: 'paris-mona' });
+  assert.equal(trip.ok, true);
+  assert.equal(trip.postcard.city, 'paris');
+  assert.ok(trip.state.stickers.length >= 1);
+  trip.state.stickers.forEach((id) => {
+    const sticker = PetState.STICKERS.find((item) => item.id === id);
+    assert.equal(sticker.city, 'paris');
+  });
+
+  state = PetState.normalizeState({ ...trip.state, travel_energy: 3 });
+  const london = PetState.sendOnTrip(state, { postcardId: 'london-bus' });
+  london.state.stickers.forEach((id) => {
+    const sticker = PetState.STICKERS.find((item) => item.id === id);
+    assert.ok(sticker.city === 'paris' || sticker.city === 'london');
+  });
+  assert.ok(london.state.stickers.some((id) => PetState.STICKERS.find((item) => item.id === id).city === 'london'));
+});
+
+test('daily mini-quests reset by local date, stay gentle, and merge by set-union', () => {
+  const day = PetState.localDateKey(new Date('2026-12-24T12:00:00'));
+  let state = PetState.defaultState();
+  assert.equal(PetState.dailyQuestState(state, new Date('2026-12-24T12:00:00')).complete, false);
+  state = PetState.markDailyQuest(state, 'learn', new Date('2026-12-24T12:00:00'));
+  state = PetState.markDailyQuest(state, 'postcard', new Date('2026-12-24T12:00:00'));
+  state = PetState.markDailyQuest(state, 'care', new Date('2026-12-24T12:00:00'));
+  const ready = PetState.dailyQuestState(state, new Date('2026-12-24T12:00:00'));
+  assert.equal(ready.complete, true);
+  const claimed = PetState.claimDailyQuests(state, new Date('2026-12-24T12:00:00'));
+  assert.equal(claimed.ok, true);
+  assert.equal(claimed.state.coins, 26);
+  assert.equal(claimed.state.intimacy_xp, 8);
+  const again = PetState.claimDailyQuests(claimed.state, new Date('2026-12-24T12:00:00'));
+  assert.equal(again.ok, false);
+
+  const nextDay = PetState.dailyQuestState(claimed.state, new Date('2026-12-25T09:00:00'));
+  assert.equal(nextDay.complete, false);
+  assert.equal(nextDay.claimed, false);
+
+  const merged = PetState.mergeStates(
+    claimed.state,
+    PetState.markDailyQuest(PetState.defaultState(), 'learn', new Date('2026-12-24T12:00:00'))
+  );
+  assert.ok(merged.items.includes(`quest:${day}:learn`));
+  assert.ok(merged.items.includes(`quest:${day}:claimed`));
+});
+
+test('late-game shop stories stay locked until all nine postcards are collected', () => {
+  const locked = PetState.buyItem(PetState.normalizeState({ coins: 80 }), 'story_balcony_moon', { skipCheckout: true });
+  assert.equal(locked.ok, false);
+  const open = PetState.normalizeState({
+    coins: 80,
+    postcards: PetState.POSTCARDS.map((card) => card.id)
+  });
+  assert.equal(PetState.allPostcardsCollected(open), true);
+  const bought = PetState.buyItem(open, 'story_balcony_moon', { skipCheckout: true });
+  assert.equal(bought.ok, true);
+  assert.ok(bought.state.unlocked_stories.includes('story_balcony_moon'));
+  assert.ok(PetState.SHOP.some((item) => item.id === 'autumn_garland'));
+  assert.ok(PetState.SHOP.some((item) => item.id === 'winter_snow_globe'));
+  assert.ok(PetState.SHOP.some((item) => item.id === 'spring_blossom'));
+});
+
+test('V2 polish HUD, locked masks, and accessory art stay on the pet page', () => {
+  const html = read('Parakeet_Pet/index.html');
+  const css = read('Parakeet_Pet/pet.css');
+  const js = read('Parakeet_Pet/pet.js');
+  assert.match(html, /hud-capsule/);
+  assert.match(html, /speech-tts/);
+  assert.match(html, /Daily Mini-Quests/);
+  assert.match(html, /id="sync-pill"/);
+  assert.match(css, /aspect-ratio:\s*16\s*\/\s*10/);
+  assert.match(css, /object-fit:\s*cover/);
+  assert.match(css, /min-width:\s*768px/);
+  assert.match(js, /Mystery postcard/);
+  assert.match(js, /accessory-beret/);
+  assert.doesNotMatch(js, /🫐/);
+  assert.doesNotMatch(html, /🫐/);
+});

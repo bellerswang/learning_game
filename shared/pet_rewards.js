@@ -4,6 +4,7 @@
     const PetState = root.PetState || (typeof require === 'function' ? require('./pet_state.js') : null);
     const ROUND_COINS = 10;
     const ROUND_ENERGY = 1;
+    const ROUND_XP = 15;
     let store = null;
     let toastTimer = null;
 
@@ -99,21 +100,22 @@
     function awardRound(source, label) {
         const petStore = getStore();
         if (!petStore || !PetState) return petStore ? petStore.load() : null;
-        const state = petStore.load();
+        let state = petStore.load();
         state.coins += ROUND_COINS;
         state.travel_energy = Math.max(0, (state.travel_energy || 0) + ROUND_ENERGY);
+        state.intimacy_xp = Math.max(0, (state.intimacy_xp || 0) + ROUND_XP);
+        state.intimacy_level = PetState.levelFromXp(state.intimacy_xp);
         const trait = traitForSource(source);
         if (trait) state.traits[trait] = (state.traits[trait] || 0) + 1;
-        const sticker = PetState.nextLearningSticker(state);
-        if (sticker) state.stickers = PetState.unionIds(state.stickers, [sticker.id]);
+        state = PetState.markDailyQuest(state, 'learn');
         const saved = petStore.save(state);
         const nice = label ? ` · ${label}` : '';
-        showToast(`🦜 +${ROUND_COINS} coins for Paco! +1 Travel Energy${nice}`);
+        showToast(`🦜 +${ROUND_COINS} coins for Paco! +1 Travel Energy · +${ROUND_XP} XP${nice}`);
         petStore.syncPush(saved, {
             event_type: 'award_round',
             source: source || 'game',
             coins_delta: ROUND_COINS,
-            xp_delta: 0,
+            xp_delta: ROUND_XP,
             meta: { label: label || '', travel_energy: ROUND_ENERGY, trait: trait || '' }
         });
         return saved;
@@ -122,6 +124,7 @@
     const api = {
         ROUND_COINS,
         ROUND_ENERGY,
+        ROUND_XP,
         awardCoins,
         awardRound,
         showToast,

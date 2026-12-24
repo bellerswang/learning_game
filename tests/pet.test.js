@@ -37,6 +37,25 @@ test('Paco pet page uses the shared shell, six WebP assets, and Year 3 care acti
   assert.match(js, /I missed you! Tap me to wake up!/);
 });
 
+test('Paco V2 copies three new scene backgrounds and keeps V1 care actions', () => {
+  const html = read('Parakeet_Pet/index.html');
+  const js = read('Parakeet_Pet/pet.js');
+  for (const asset of ['park-guell-bg.webp', 'paris-bg.webp', 'london-bg.webp']) {
+    assert.equal(fs.existsSync(path.join(root, 'Parakeet_Pet/assets', asset)), true, asset);
+    assert.match(html + js + read('shared/pet_state.js'), new RegExp(asset.replace('.', '\\.')));
+  }
+  assert.match(html, /Send Paco on a Trip!/);
+  assert.match(html, /Travel/);
+  assert.match(html, /Map/);
+  assert.match(html, /Shop/);
+  assert.match(html, /Stickers/);
+  assert.match(html, /Traits/);
+  assert.match(html, /Skip &amp; Buy|Skip & Buy/);
+  assert.match(js, /Good try! Have another look!/);
+  assert.match(js, /Let's look again!|Let’s look again!/);
+  assert.match(read('shared/pet_rewards.js'), /travel_energy/);
+});
+
 test('level calculation uses gentle 25 XP steps and never drops below 1', () => {
   assert.equal(PetState.levelFromXp(0), 1);
   assert.equal(PetState.levelFromXp(24), 1);
@@ -103,7 +122,7 @@ test('sleepy welcome-back waits more than 48 hours and backup schema validates',
   assert.equal(PetState.isSleepy(state, Date.parse('2026-12-22T01:00:00.000Z')), true);
 
   const backup = PetState.backupPayload(state, Date.parse('2026-12-24T00:00:00.000Z'));
-  assert.equal(backup.schema, 'may-paco-backup-v1');
+  assert.equal(backup.schema, 'may-paco-backup-v2');
   assert.equal(PetState.validateBackup(backup).ok, true);
   assert.equal(PetState.validateBackup({ schema: 'other', pet: state }).ok, false);
   assert.equal(PetState.validateBackup({ pet_id: 'someone-else', coins: 3 }).ok, false);
@@ -137,4 +156,300 @@ test('learning games load PetRewards and award coins on completion', () => {
   assert.match(read('Words_Stories/English_station/grammar_ladder.js'), /PetRewards/);
   assert.match(read('shared/pet_rewards.js'), /awardCoins/);
   assert.match(read('shared/pet_rewards.js'), /\+\$\{amount\} coins for Paco/);
+});
+
+test('V2 set-union merge never loses unlocks across two devices', () => {
+  const iphone = PetState.normalizeState({
+    pet_name: 'Paco',
+    coins: 18,
+    intimacy_xp: 20,
+    items: ['barcelona_hat', 'paris_beret'],
+    unlocked_scenes: ['barcelona_balcony', 'park_guell'],
+    postcards: ['bcn-park-guell', 'bcn-sagrada'],
+    stickers: ['gaudi-dragon', 'paella'],
+    decorations: ['flower_pot'],
+    traits: { curious: 4, clever: 1, kind: 2 },
+    travel_energy: 1,
+    current_scene: 'park_guell',
+    stage: 'little_explorer',
+    equipped_accessory: 'paris_beret',
+    updated_at: '2026-12-24T10:00:00.000Z'
+  });
+  const ipad = PetState.normalizeState({
+    pet_name: 'Sunny',
+    coins: 40,
+    intimacy_xp: 55,
+    items: ['barcelona_hat', 'london_umbrella'],
+    unlocked_scenes: ['barcelona_balcony', 'paris'],
+    postcards: ['paris-mona', 'paris-food'],
+    stickers: ['baguette', 'eiffel-charm'],
+    decorations: ['star_fairy_lights'],
+    traits: { curious: 2, clever: 6, kind: 1 },
+    travel_energy: 4,
+    current_scene: 'paris',
+    stage: 'world_traveler',
+    equipped_accessory: 'london_umbrella',
+    last_checkin_date: '2026-12-24',
+    updated_at: '2026-12-24T12:00:00.000Z'
+  });
+
+  const merged = PetState.mergeStates(iphone, ipad);
+  assert.equal(merged.pet_name, 'Sunny');
+  assert.equal(merged.coins, 40);
+  assert.equal(merged.intimacy_xp, 55);
+  assert.equal(merged.intimacy_level, 3);
+  assert.deepEqual(merged.items.slice().sort(), ['barcelona_hat', 'london_umbrella', 'paris_beret']);
+  assert.deepEqual(merged.unlocked_scenes.slice().sort(), ['barcelona_balcony', 'paris', 'park_guell']);
+  assert.deepEqual(merged.postcards.slice().sort(), ['bcn-park-guell', 'bcn-sagrada', 'paris-food', 'paris-mona']);
+  assert.deepEqual(merged.stickers.slice().sort(), ['baguette', 'eiffel-charm', 'gaudi-dragon', 'paella']);
+  assert.deepEqual(merged.decorations.slice().sort(), ['flower_pot', 'star_fairy_lights']);
+  assert.deepEqual(merged.traits, { curious: 4, clever: 6, kind: 2 });
+  assert.equal(merged.travel_energy, 4);
+  assert.equal(merged.stage, 'world_traveler');
+  assert.equal(merged.current_scene, 'paris');
+  assert.equal(merged.equipped_accessory, 'london_umbrella');
+});
+
+test('older device cache cannot wipe a newer unlock set', () => {
+  const stale = PetState.normalizeState({
+    coins: 20,
+    intimacy_xp: 0,
+    items: ['barcelona_hat'],
+    unlocked_scenes: ['barcelona_balcony'],
+    postcards: [],
+    stickers: [],
+    decorations: [],
+    traits: { curious: 0, clever: 0, kind: 0 },
+    updated_at: '2026-12-24T18:00:00.000Z'
+  });
+  const rich = PetState.normalizeState({
+    coins: 12,
+    intimacy_xp: 80,
+    items: ['barcelona_hat', 'paris_beret'],
+    unlocked_scenes: ['barcelona_balcony', 'park_guell', 'paris', 'london'],
+    postcards: ['bcn-park-guell', 'london-bus'],
+    stickers: ['red-bus'],
+    decorations: ['mini_kite'],
+    traits: { curious: 9, clever: 3, kind: 7 },
+    travel_energy: 2,
+    updated_at: '2026-12-24T09:00:00.000Z'
+  });
+  const merged = PetState.mergeStates(stale, rich);
+  assert.equal(merged.coins, 20);
+  assert.equal(merged.intimacy_xp, 80);
+  assert.equal(merged.intimacy_level, 4);
+  assert.ok(merged.items.includes('paris_beret'));
+  assert.ok(merged.unlocked_scenes.includes('london'));
+  assert.ok(merged.postcards.includes('london-bus'));
+  assert.ok(merged.stickers.includes('red-bus'));
+  assert.ok(merged.decorations.includes('mini_kite'));
+  assert.deepEqual(merged.traits, { curious: 9, clever: 3, kind: 7 });
+  assert.equal(merged.stage, 'super_parakeet');
+});
+
+test('learning rounds award coins, travel energy, and additive traits with no daily cap', () => {
+  const storage = PetState.memoryStorage();
+  const store = PetState.createPetStore({ storage, fetch: async () => { throw new Error('offline'); } });
+  PetRewards.setStore(store);
+
+  const first = PetRewards.awardRound('word-match', 'Word Match round');
+  assert.equal(first.coins, 30);
+  assert.equal(first.travel_energy, 1);
+  assert.equal(first.traits.curious, 1);
+  assert.equal(first.traits.clever, 0);
+
+  const second = PetRewards.awardRound('smart-blocks', 'Smart Blocks round');
+  assert.equal(second.coins, 40);
+  assert.equal(second.travel_energy, 2);
+  assert.equal(second.traits.curious, 1);
+  assert.equal(second.traits.clever, 1);
+
+  PetRewards.awardRound('sentence-lab', 'Sentence Lab tile');
+  PetRewards.awardRound('facts-portal', 'Facts story');
+  const afterEnglish = store.load();
+  assert.equal(afterEnglish.travel_energy, 4);
+  assert.equal(afterEnglish.traits.curious, 3);
+
+  PetRewards.awardRound('money-shop', 'Money Shop round');
+  PetRewards.awardRound('time-monster', 'Time Monster stop');
+  const afterMath = store.load();
+  assert.equal(afterMath.travel_energy, 6);
+  assert.equal(afterMath.traits.clever, 3);
+  PetRewards.setStore(null);
+});
+
+test('travel spends 3 energy, never goes negative, and unlocks a city scene after 2 postcards', () => {
+  let state = PetState.defaultState();
+  assert.equal(PetState.canTravel(state), false);
+  const blocked = PetState.sendOnTrip(state, { postcardId: 'bcn-park-guell' });
+  assert.equal(blocked.ok, false);
+  assert.equal(blocked.state.travel_energy, 0);
+
+  state = PetState.normalizeState({ ...state, travel_energy: 3 });
+  const trip1 = PetState.sendOnTrip(state, { postcardId: 'bcn-park-guell' });
+  assert.equal(trip1.ok, true);
+  assert.equal(trip1.state.travel_energy, 0);
+  assert.ok(trip1.state.postcards.includes('bcn-park-guell'));
+  assert.equal(trip1.state.unlocked_scenes.includes('park_guell'), false);
+  assert.ok(trip1.postcard);
+  assert.equal(trip1.postcard.city, 'barcelona');
+  assert.match(trip1.postcard.image, /Facts_Portal\/Park_Guell\/img\/card-1\.webp/);
+  assert.ok(trip1.postcard.story);
+  assert.ok(trip1.postcard.questions.length >= 1);
+  assert.ok(trip1.postcard.factsUrl);
+
+  state = PetState.normalizeState({ ...trip1.state, travel_energy: 2 });
+  const stillBlocked = PetState.sendOnTrip(state);
+  assert.equal(stillBlocked.ok, false);
+  assert.equal(stillBlocked.state.travel_energy, 2);
+
+  state = PetState.normalizeState({ ...trip1.state, travel_energy: 3 });
+  const trip2 = PetState.sendOnTrip(state, { postcardId: 'bcn-sagrada' });
+  assert.equal(trip2.ok, true);
+  assert.equal(trip2.state.travel_energy, 0);
+  assert.ok(trip2.state.unlocked_scenes.includes('park_guell'));
+  assert.equal(trip2.unlockedScene, 'park_guell');
+
+  const parisReady = PetState.normalizeState({
+    ...trip2.state,
+    travel_energy: 6,
+    postcards: ['paris-mona']
+  });
+  const parisTrip = PetState.sendOnTrip(parisReady, { postcardId: 'paris-food' });
+  assert.ok(parisTrip.state.unlocked_scenes.includes('paris'));
+
+  const londonReady = PetState.normalizeState({
+    ...parisTrip.state,
+    travel_energy: 3,
+    postcards: parisTrip.state.postcards.concat(['london-bus'])
+  });
+  const londonTrip = PetState.sendOnTrip(londonReady, { postcardId: 'london-ben' });
+  assert.ok(londonTrip.state.unlocked_scenes.includes('london'));
+  assert.match(londonTrip.postcard.image, /london-bg\.webp/);
+});
+
+test('shop checkout math is zero-punishment and decorations stay owned', () => {
+  let state = PetState.normalizeState({ coins: 30, traits: { curious: 0, clever: 0, kind: 0 } });
+  const snack = PetState.shopItem('churros');
+  assert.equal(snack.price, 8);
+
+  const challenge = PetState.makeCheckoutChallenge(snack, { kind: 'altogether', extraPrice: 5 });
+  assert.equal(challenge.prompt.includes('altogether') || challenge.prompt.includes('Altogether'), true);
+  assert.equal(challenge.answer, 13);
+
+  const wrong = PetState.answerCheckout(state, snack, challenge, 9);
+  assert.equal(wrong.ok, false);
+  assert.equal(wrong.state.coins, 30);
+  assert.match(wrong.hint, /Good try! Have another look!|Let's look again!|Let’s look again!/);
+
+  const right = PetState.answerCheckout(state, snack, challenge, 13);
+  assert.equal(right.ok, true);
+  assert.equal(right.state.coins, 30 - 8 + 2);
+  assert.equal(right.state.traits.clever, 1);
+  assert.ok(right.state.items.includes('churros'));
+
+  const change = PetState.makeCheckoutChallenge(PetState.shopItem('paris_beret'), { kind: 'change', paid: 20 });
+  assert.equal(change.answer, 20 - PetState.shopItem('paris_beret').price);
+
+  state = PetState.buyItem(right.state, 'flower_pot', { skipCheckout: true }).state;
+  assert.ok(state.decorations.includes('flower_pot'));
+  const placed = PetState.toggleDecoration(state, 'flower_pot');
+  assert.equal(placed.decorations.includes('flower_pot'), true);
+  const hidden = PetState.toggleDecoration(placed, 'flower_pot', { hide: true });
+  assert.equal(PetState.isDecorationPlaced(hidden, 'flower_pot'), false);
+  assert.ok(hidden.items.includes('flower_pot') || hidden.decorations.includes('flower_pot') || PetState.ownsDecoration(hidden, 'flower_pot'));
+});
+
+test('growth stages rise with intimacy and never drop', () => {
+  assert.equal(PetState.stageFromLevel(1), 'baby_chick');
+  assert.equal(PetState.stageFromLevel(2), 'little_explorer');
+  assert.equal(PetState.stageFromLevel(3), 'world_traveler');
+  assert.equal(PetState.stageFromLevel(4), 'super_parakeet');
+  assert.equal(PetState.stageFromXp(0), 'baby_chick');
+  assert.equal(PetState.stageFromXp(25), 'little_explorer');
+  assert.equal(PetState.stageFromXp(50), 'world_traveler');
+  assert.equal(PetState.stageFromXp(75), 'super_parakeet');
+  assert.equal(PetState.stageTitle('baby_chick'), 'Baby Chick');
+  assert.equal(PetState.stageTitle('super_parakeet'), 'Super Parakeet');
+
+  const grown = PetState.normalizeState({ intimacy_xp: 80, stage: 'baby_chick' });
+  assert.equal(grown.stage, 'super_parakeet');
+  const merged = PetState.mergeStates(
+    PetState.normalizeState({ intimacy_xp: 10, stage: 'baby_chick' }),
+    PetState.normalizeState({ intimacy_xp: 50, stage: 'world_traveler' })
+  );
+  assert.equal(merged.stage, 'world_traveler');
+});
+
+test('V2 JSON backup export and restore keep every collection field', () => {
+  const state = PetState.normalizeState({
+    pet_name: 'Paco',
+    coins: 44,
+    intimacy_xp: 50,
+    travel_energy: 5,
+    current_scene: 'paris',
+    unlocked_scenes: ['barcelona_balcony', 'paris'],
+    postcards: ['paris-mona', 'paris-food'],
+    stickers: ['baguette'],
+    decorations: ['mini_kite'],
+    items: ['barcelona_hat', 'paris_beret', 'mini_kite'],
+    traits: { curious: 3, clever: 4, kind: 5 },
+    equipped_accessory: 'paris_beret'
+  });
+  const backup = PetState.backupPayload(state, Date.parse('2026-12-24T00:00:00.000Z'));
+  assert.equal(backup.schema, 'may-paco-backup-v2');
+  assert.equal(backup.pet.travel_energy, 5);
+  assert.equal(backup.pet.current_scene, 'paris');
+  assert.deepEqual(backup.pet.unlocked_scenes.slice().sort(), ['barcelona_balcony', 'paris']);
+  assert.deepEqual(backup.pet.postcards.slice().sort(), ['paris-food', 'paris-mona']);
+  assert.deepEqual(backup.pet.traits, { curious: 3, clever: 4, kind: 5 });
+  assert.equal(backup.pet.stage, 'world_traveler');
+  assert.equal(backup.pet.equipped_accessory, 'paris_beret');
+
+  const restored = PetState.validateBackup(backup);
+  assert.equal(restored.ok, true);
+  assert.equal(restored.state.travel_energy, 5);
+  assert.ok(restored.state.postcards.includes('paris-mona'));
+
+  const v1 = PetState.validateBackup({
+    schema: 'may-paco-backup-v1',
+    pet: { pet_id: 'may-paco', coins: 22, intimacy_xp: 5, items: ['barcelona_hat'] }
+  });
+  assert.equal(v1.ok, true);
+  assert.equal(v1.state.coins, 22);
+  assert.deepEqual(v1.state.unlocked_scenes, ['barcelona_balcony']);
+  assert.equal(PetState.validateBackup({ schema: 'other', pet: state }).ok, false);
+  assert.equal(PetState.validateBackup({ pet: { travel_energy: 'lots' } }).ok, false);
+});
+
+test('postcard catalog reuses Facts Portal art and London scene art', () => {
+  const cards = PetState.POSTCARDS;
+  assert.ok(cards.length >= 6);
+  const barcelona = cards.filter((card) => card.city === 'barcelona');
+  const paris = cards.filter((card) => card.city === 'paris');
+  const london = cards.filter((card) => card.city === 'london');
+  assert.ok(barcelona.length >= 2);
+  assert.ok(paris.length >= 2);
+  assert.ok(london.length >= 2);
+  for (const card of barcelona) {
+    assert.match(card.image, /Facts_Portal\//);
+    assert.equal(fs.existsSync(path.join(root, 'Parakeet_Pet', card.image)), true, card.image);
+  }
+  for (const card of paris) {
+    assert.equal(fs.existsSync(path.join(root, 'Parakeet_Pet', card.image)), true, card.image);
+  }
+  for (const card of london) {
+    assert.match(card.image, /london-bg\.webp/);
+  }
+  assert.ok(PetState.STICKERS.some((item) => item.city === 'barcelona'));
+  assert.ok(PetState.STICKERS.some((item) => item.city === 'paris'));
+  assert.ok(PetState.STICKERS.some((item) => item.city === 'london'));
+});
+
+test('caring for Paco only adds Kind and never reduces traits', () => {
+  const start = PetState.normalizeState({ traits: { curious: 2, clever: 2, kind: 1 } });
+  const next = PetState.addTrait(start, 'kind', 1);
+  assert.deepEqual(next.traits, { curious: 2, clever: 2, kind: 2 });
+  const again = PetState.addTrait(next, 'kind', -4);
+  assert.equal(again.traits.kind, 2);
 });

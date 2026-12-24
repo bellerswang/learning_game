@@ -26,8 +26,9 @@
         <section class="pet-hero" aria-labelledby="pet-name">
             <div class="pet-title-row">
                 <div>
-                    <p class="eyebrow">May's Barcelona balcony</p>
+                    <p class="eyebrow" id="scene-eyebrow">May's Barcelona balcony</p>
                     <h2 id="pet-name">Paco</h2>
+                    <p class="stage-badge" id="stage-badge">Baby Chick</p>
                 </div>
                 <button class="rename-btn" id="rename-btn" type="button">Rename</button>
             </div>
@@ -47,25 +48,76 @@
                     <span>Coins</span>
                     <strong id="stat-coins">20</strong>
                 </article>
+                <article class="stat-card">
+                    <span>Travel Energy</span>
+                    <strong id="stat-energy">0</strong>
+                </article>
             </div>
             <p class="sync-pill" id="sync-pill">📱 Offline saved</p>
         </section>
 
         <section class="stage-card" aria-label="Paco on the balcony">
-            <img class="stage-bg" src="assets/room-bg.webp" alt="Sunny Barcelona balcony with mosaic tiles" width="1024" height="640">
+            <img class="stage-bg" id="stage-bg" src="assets/room-bg.webp" alt="Sunny Barcelona balcony with mosaic tiles" width="1024" height="640">
+            <div class="scene-decor" id="scene-decor" aria-hidden="true"></div>
+            <p class="unlock-banner" id="unlock-banner" hidden></p>
             <button class="pet-hit" id="pet-hit" type="button" aria-label="Tap Paco">
                 <img class="pet-sprite" id="pet-sprite" src="assets/happy.webp" alt="Paco the monk parakeet" width="768" height="768">
+                <span class="accessory-badge" id="accessory-badge" hidden></span>
             </button>
             <p class="speech-bubble" id="speech-bubble" role="status">Hello! I am Paco. Come and play on the balcony.</p>
         </section>
 
-        <section class="action-grid" aria-label="Care for Paco">
-            <button class="care-btn" id="feed-apple" type="button">🍎 Feed Apple · 5 coins</button>
-            <button class="care-btn" id="feed-seeds" type="button">🌾 Feed Seeds · 5 coins</button>
-            <button class="care-btn" id="pet-tickle" type="button">💚 Pet / Tickle</button>
-            <button class="care-btn" id="toggle-hat" type="button">🎩 Mosaic Hat</button>
-            <button class="care-btn" id="play-btn" type="button">✨ Play</button>
-            <button class="care-btn checkin-btn" id="checkin-btn" type="button">🌞 Daily Check-in · +15 coins</button>
+        <nav class="pet-tabs" aria-label="Paco adventures">
+            <button class="tab-btn is-active" id="tab-care" type="button" data-tab="care">Care</button>
+            <button class="tab-btn" id="tab-travel" type="button" data-tab="travel">Travel</button>
+            <button class="tab-btn" id="tab-map" type="button" data-tab="map">Map</button>
+            <button class="tab-btn" id="tab-shop" type="button" data-tab="shop">Shop</button>
+            <button class="tab-btn" id="tab-stickers" type="button" data-tab="stickers">Stickers</button>
+            <button class="tab-btn" id="tab-traits" type="button" data-tab="traits">Traits</button>
+        </nav>
+
+        <section class="tab-panel" id="panel-care" data-panel="care">
+            <div class="action-grid" aria-label="Care for Paco">
+                <button class="care-btn" id="feed-apple" type="button">🍎 Feed Apple · 5 coins</button>
+                <button class="care-btn" id="feed-seeds" type="button">🌾 Feed Seeds · 5 coins</button>
+                <button class="care-btn" id="pet-tickle" type="button">💚 Pet / Tickle</button>
+                <button class="care-btn" id="toggle-hat" type="button">🎩 Mosaic Hat</button>
+                <button class="care-btn" id="play-btn" type="button">✨ Play</button>
+                <button class="care-btn checkin-btn" id="checkin-btn" type="button">🌞 Daily Check-in · +15 coins</button>
+            </div>
+        </section>
+
+        <section class="tab-panel" id="panel-travel" data-panel="travel" hidden>
+            <h2>Travel Adventures</h2>
+            <p>Finish a learning game to earn +10 coins and +1 Travel Energy. There is no daily cap.</p>
+            <button class="care-btn trip-btn" id="trip-btn" type="button">Send Paco on a Trip!</button>
+            <p class="hint-line" id="trip-hint">Collect 3 Travel Energy, then Paco can fly.</p>
+            <div class="postcard-album" id="postcard-album"></div>
+        </section>
+
+        <section class="tab-panel" id="panel-map" data-panel="map" hidden>
+            <h2>World Map</h2>
+            <p>Collect 2 postcards from a city to unlock its scene. Fly Paco anytime between unlocked places.</p>
+            <div class="map-grid" id="map-grid"></div>
+        </section>
+
+        <section class="tab-panel" id="panel-shop" data-panel="shop" hidden>
+            <h2>Paco Shop</h2>
+            <p>Spend coins on snacks, city accessories, and balcony decorations. Checkout maths is optional.</p>
+            <div class="shop-grid" id="shop-grid"></div>
+            <div class="owned-row" id="owned-accessories"></div>
+            <div class="owned-row" id="owned-decorations"></div>
+        </section>
+
+        <section class="tab-panel" id="panel-stickers" data-panel="stickers" hidden>
+            <h2>Sticker &amp; Souvenir Album</h2>
+            <div id="sticker-album"></div>
+        </section>
+
+        <section class="tab-panel" id="panel-traits" data-panel="traits" hidden>
+            <h2>Growth &amp; Personality</h2>
+            <p id="stage-copy">Paco is a Baby Chick. Traits only go up as you learn and care.</p>
+            <div class="trait-list" id="trait-list"></div>
         </section>
 
         <section class="jump-block" aria-labelledby="jump-title">
@@ -103,6 +155,40 @@
                 <button class="care-btn checkin-btn" type="submit">Save name</button>
             </div>
         </form>
+    </div>
+
+    <div class="rename-overlay" id="postcard-overlay" hidden>
+        <article class="rename-modal postcard-modal" id="postcard-modal">
+            <img class="postcard-art" id="postcard-art" alt="" width="900" height="675">
+            <h2 id="postcard-title">Postcard</h2>
+            <p id="postcard-story"></p>
+            <button class="care-btn" id="postcard-speak" type="button">Read aloud</button>
+            <div id="postcard-questions"></div>
+            <p class="hint-line" id="postcard-hint" role="status"></p>
+            <a class="jump-card" id="postcard-facts" href="../Facts_Portal/index.html" hidden>Read full story in Facts Portal</a>
+            <button class="care-btn checkin-btn" id="postcard-close" type="button">Keep exploring</button>
+        </article>
+    </div>
+
+    <div class="rename-overlay" id="checkout-overlay" hidden>
+        <form class="rename-modal" id="checkout-form">
+            <h2>Paco Shop checkout</h2>
+            <p id="checkout-item"></p>
+            <p id="checkout-prompt">How much altogether?</p>
+            <label for="checkout-input">Your answer</label>
+            <input id="checkout-input" name="checkoutAnswer" inputmode="numeric" autocomplete="off">
+            <p class="hint-line" id="checkout-hint" role="status"></p>
+            <div class="rename-actions">
+                <button class="care-btn" id="checkout-skip" type="button">Skip &amp; Buy</button>
+                <button class="care-btn checkin-btn" type="submit">Check answer</button>
+            </div>
+            <button class="care-btn" id="checkout-cancel" type="button">Maybe later</button>
+        </form>
+    </div>
+
+    <div class="travel-flight" id="travel-flight" hidden>
+        <img src="assets/excited.webp" alt="" width="768" height="768">
+        <p>Paco is flying off on an adventure!</p>
     </div>
 
     <script src="../shared/shell.js"></script>

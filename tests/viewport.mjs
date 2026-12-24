@@ -158,6 +158,32 @@ async function main() {
       }
       await page.click('#parent-close');
 
+      const paco = await auditPage(page, `${origin}/Parakeet_Pet/index.html`, viewport);
+      assertClean(`Paco ${viewport.name}`, paco);
+      const sceneOk = await page.$eval('#stage-bg', (img) => img.naturalWidth > 0);
+      if (!sceneOk) throw new Error(`Paco scene image failed on ${viewport.name}`);
+      await page.click('#tab-travel');
+      await page.waitForSelector('#panel-travel:not([hidden])');
+      assertClean(`Paco Travel ${viewport.name}`, { consoleErrors: [], pageErrors: [], failed: [], metrics: await collectMetrics(page) });
+      await page.click('#tab-map');
+      await page.waitForSelector('#panel-map:not([hidden])');
+      const mapsLoaded = await page.$$eval('#map-grid img', (imgs) => imgs.every((img) => img.naturalWidth > 0));
+      if (!mapsLoaded) throw new Error(`Paco map scenes failed on ${viewport.name}`);
+      assertClean(`Paco Map ${viewport.name}`, { consoleErrors: [], pageErrors: [], failed: [], metrics: await collectMetrics(page) });
+      await page.click('#tab-shop');
+      await page.waitForSelector('#panel-shop:not([hidden])');
+      assertClean(`Paco Shop ${viewport.name}`, { consoleErrors: [], pageErrors: [], failed: [], metrics: await collectMetrics(page) });
+      await page.click('#tab-stickers');
+      await page.waitForSelector('#panel-stickers:not([hidden])');
+      assertClean(`Paco Stickers ${viewport.name}`, { consoleErrors: [], pageErrors: [], failed: [], metrics: await collectMetrics(page) });
+      await page.click('#tab-traits');
+      await page.waitForSelector('#panel-traits:not([hidden])');
+      assertClean(`Paco Traits ${viewport.name}`, { consoleErrors: [], pageErrors: [], failed: [], metrics: await collectMetrics(page) });
+      const postcardLoaded = await page.$$eval('#postcard-album img', (imgs) => imgs.length > 0 && imgs.every((img) => img.naturalWidth > 0));
+      if (!postcardLoaded) throw new Error(`Paco postcard art failed on ${viewport.name}`);
+      await page.click('#shell-back');
+      await page.waitForFunction(() => location.pathname.endsWith('/index.html') && !location.pathname.includes('Parakeet_Pet'));
+
       const wm = await auditPage(page, `${origin}/Words_Stories/word_match/index.html`, viewport);
       assertClean(`Word Match setup ${viewport.name}`, wm);
 

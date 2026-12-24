@@ -9,17 +9,40 @@
         excited: 'assets/excited.webp'
     };
 
+    const SCENE_COPY = {
+        barcelona_balcony: { eyebrow: "May's Barcelona balcony", alt: 'Sunny Barcelona balcony with mosaic tiles' },
+        park_guell: { eyebrow: "May's Park Güell terrace", alt: 'Park Güell mosaic plaza' },
+        paris: { eyebrow: "May's Paris café balcony", alt: 'Paris Seine-side café with the Eiffel Tower' },
+        london: { eyebrow: "May's London park balcony", alt: 'London park lawn with Big Ben' }
+    };
+
+    const SCENE_ASSETS = ['assets/room-bg.webp', 'assets/park-guell-bg.webp', 'assets/paris-bg.webp', 'assets/london-bg.webp'];
+
+    const ACCESSORY_BADGE = {
+        barcelona_hat: '🎩',
+        paris_beret: '🫐',
+        london_umbrella: '☂️'
+    };
+
     const store = window.PetState.createPetStore();
     const els = {
         name: document.getElementById('pet-name'),
         title: document.getElementById('shell-title'),
+        eyebrow: document.getElementById('scene-eyebrow'),
+        stageBadge: document.getElementById('stage-badge'),
+        stageCopy: document.getElementById('stage-copy'),
         level: document.getElementById('stat-level'),
         xp: document.getElementById('stat-xp'),
         xpFill: document.getElementById('xp-fill'),
         happy: document.getElementById('stat-happy'),
         coins: document.getElementById('stat-coins'),
+        energy: document.getElementById('stat-energy'),
         sync: document.getElementById('sync-pill'),
+        stageBg: document.getElementById('stage-bg'),
+        decor: document.getElementById('scene-decor'),
+        unlockBanner: document.getElementById('unlock-banner'),
         sprite: document.getElementById('pet-sprite'),
+        accessory: document.getElementById('accessory-badge'),
         bubble: document.getElementById('speech-bubble'),
         mute: document.getElementById('mute-toggle'),
         checkin: document.getElementById('checkin-btn'),
@@ -27,12 +50,38 @@
         overlay: document.getElementById('rename-overlay'),
         renameForm: document.getElementById('rename-form'),
         renameInput: document.getElementById('rename-input'),
-        backupStatus: document.getElementById('backup-status')
+        backupStatus: document.getElementById('backup-status'),
+        tripBtn: document.getElementById('trip-btn'),
+        tripHint: document.getElementById('trip-hint'),
+        postcardAlbum: document.getElementById('postcard-album'),
+        mapGrid: document.getElementById('map-grid'),
+        shopGrid: document.getElementById('shop-grid'),
+        ownedAccessories: document.getElementById('owned-accessories'),
+        ownedDecorations: document.getElementById('owned-decorations'),
+        stickerAlbum: document.getElementById('sticker-album'),
+        traitList: document.getElementById('trait-list'),
+        postcardOverlay: document.getElementById('postcard-overlay'),
+        postcardArt: document.getElementById('postcard-art'),
+        postcardTitle: document.getElementById('postcard-title'),
+        postcardStory: document.getElementById('postcard-story'),
+        postcardQuestions: document.getElementById('postcard-questions'),
+        postcardHint: document.getElementById('postcard-hint'),
+        postcardFacts: document.getElementById('postcard-facts'),
+        checkoutOverlay: document.getElementById('checkout-overlay'),
+        checkoutForm: document.getElementById('checkout-form'),
+        checkoutItem: document.getElementById('checkout-item'),
+        checkoutPrompt: document.getElementById('checkout-prompt'),
+        checkoutInput: document.getElementById('checkout-input'),
+        checkoutHint: document.getElementById('checkout-hint'),
+        travelFlight: document.getElementById('travel-flight')
     };
 
     let sleepy = false;
     let spriteTimer = null;
     let busy = false;
+    let activeTab = 'care';
+    let checkoutState = null;
+    let openPostcardId = null;
 
     function speak(text) {
         if (store.isMuted() || !text) return;
@@ -48,7 +97,8 @@
 
     function idleSprite(state) {
         if (sleepy) return SPRITES.sleepy;
-        return state.wearing_hat ? SPRITES.hat : SPRITES.happy;
+        if (state.wearing_hat || state.equipped_accessory === 'barcelona_hat') return SPRITES.hat;
+        return SPRITES.happy;
     }
 
     function setSprite(src) {
@@ -68,17 +118,178 @@
         }, 2600);
     }
 
+    function stageSpeech(state) {
+        const title = window.PetState.stageTitle(state.stage);
+        if (state.stage === 'super_parakeet') return `I am a ${title}! Shall we fly somewhere new?`;
+        if (state.stage === 'world_traveler') return `I am a ${title}. I love collecting postcards with you.`;
+        if (state.stage === 'little_explorer') return `I am a ${title}. Learning games help me grow.`;
+        return `Hello! I am ${state.pet_name}. Come and play on the balcony.`;
+    }
+
+    function showTab(name) {
+        activeTab = name;
+        document.querySelectorAll('.tab-btn').forEach((btn) => {
+            btn.classList.toggle('is-active', btn.getAttribute('data-tab') === name);
+        });
+        document.querySelectorAll('.tab-panel').forEach((panel) => {
+            panel.hidden = panel.getAttribute('data-panel') !== name;
+        });
+    }
+
+    function renderDecor(state) {
+        els.decor.innerHTML = '';
+        window.PetState.SHOP.filter((item) => item.kind === 'decoration').forEach((item) => {
+            if (!window.PetState.isDecorationPlaced(state, item.id)) return;
+            const chip = document.createElement('span');
+            chip.textContent = item.emoji;
+            chip.title = item.title;
+            els.decor.appendChild(chip);
+        });
+    }
+
+    function renderAccessory(state) {
+        const id = state.equipped_accessory;
+        if (!id || id === 'barcelona_hat') {
+            els.accessory.hidden = true;
+            els.accessory.textContent = '';
+            return;
+        }
+        els.accessory.hidden = false;
+        els.accessory.textContent = ACCESSORY_BADGE[id] || '🎀';
+    }
+
+    function renderTravel(state) {
+        const ready = window.PetState.canTravel(state);
+        els.tripBtn.disabled = !ready;
+        els.tripHint.textContent = ready
+            ? 'Paco has enough Travel Energy for a trip!'
+            : `Paco has ${state.travel_energy} Travel Energy. Collect 3 to fly.`;
+        els.postcardAlbum.innerHTML = '';
+        window.PetState.POSTCARDS.forEach((card) => {
+            const owned = state.postcards.includes(card.id);
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'postcard-card';
+            btn.disabled = !owned;
+            btn.innerHTML = `<img src="${card.image}" alt="${owned ? card.title : 'Mystery postcard'}" width="900" height="675"><span>${owned ? card.title : 'Mystery postcard'}</span>`;
+            if (owned) btn.addEventListener('click', () => openPostcard(card.id));
+            els.postcardAlbum.appendChild(btn);
+        });
+    }
+
+    function renderMap(state) {
+        els.mapGrid.innerHTML = '';
+        window.PetState.SCENES.forEach((scene) => {
+            const unlocked = state.unlocked_scenes.includes(scene.id);
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'map-card';
+            btn.disabled = !unlocked;
+            btn.innerHTML = `<img src="${scene.image}" alt="${scene.title}" width="1024" height="640"><span>${unlocked ? scene.title : 'Locked · collect 2 postcards'}</span>`;
+            if (unlocked) {
+                btn.addEventListener('click', () => flyToScene(scene.id));
+            }
+            els.mapGrid.appendChild(btn);
+        });
+    }
+
+    function renderShop(state) {
+        els.shopGrid.innerHTML = '';
+        window.PetState.SHOP.forEach((item) => {
+            const owned = item.kind !== 'snack' && (state.items.includes(item.id) || item.price === 0);
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'shop-card';
+            btn.innerHTML = `<span>${item.emoji} ${item.title}</span><span>${owned ? 'Owned' : item.price + ' coins'}</span>`;
+            btn.addEventListener('click', () => startCheckout(item.id));
+            els.shopGrid.appendChild(btn);
+        });
+
+        els.ownedAccessories.innerHTML = '<p>Wear an accessory</p>';
+        window.PetState.SHOP.filter((item) => item.kind === 'accessory' && state.items.includes(item.id)).forEach((item) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'care-btn';
+            btn.textContent = state.equipped_accessory === item.id ? `Take off ${item.title}` : `Wear ${item.title}`;
+            btn.addEventListener('click', () => wearAccessory(item.id));
+            els.ownedAccessories.appendChild(btn);
+        });
+
+        els.ownedDecorations.innerHTML = '<p>Place decorations</p>';
+        window.PetState.SHOP.filter((item) => item.kind === 'decoration' && window.PetState.ownsDecoration(state, item.id)).forEach((item) => {
+            const placed = window.PetState.isDecorationPlaced(state, item.id);
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'care-btn';
+            btn.textContent = placed ? `Put away ${item.title}` : `Place ${item.title}`;
+            btn.addEventListener('click', () => toggleDecor(item.id, placed));
+            els.ownedDecorations.appendChild(btn);
+        });
+    }
+
+    function renderStickers(state) {
+        const cities = [
+            ['barcelona', 'Barcelona'],
+            ['paris', 'Paris'],
+            ['london', 'London']
+        ];
+        els.stickerAlbum.innerHTML = '';
+        cities.forEach(([id, label]) => {
+            const group = window.PetState.STICKERS.filter((item) => item.city === id);
+            const owned = group.filter((item) => state.stickers.includes(item.id)).length;
+            const block = document.createElement('section');
+            block.className = 'city-block';
+            block.innerHTML = `<h3>${label} · ${owned} / ${group.length}</h3>`;
+            const grid = document.createElement('div');
+            grid.className = 'sticker-grid';
+            group.forEach((item) => {
+                const card = document.createElement('article');
+                const unlocked = state.stickers.includes(item.id);
+                card.className = 'sticker-card' + (unlocked ? '' : ' is-locked');
+                card.innerHTML = `<strong>${unlocked ? item.emoji : '❔'}</strong><span>${unlocked ? item.title : 'Keep learning'}</span>`;
+                grid.appendChild(card);
+            });
+            block.appendChild(grid);
+            els.stickerAlbum.appendChild(block);
+        });
+    }
+
+    function renderTraits(state) {
+        const title = window.PetState.stageTitle(state.stage);
+        els.stageCopy.textContent = `Paco is a ${title}. Traits only go up as you learn and care.`;
+        const rows = [
+            ['curious', 'Curious', 'English and Facts games'],
+            ['clever', 'Clever', 'Maths games and shop checkout'],
+            ['kind', 'Kind', 'Feeding, petting, playing, check-in']
+        ];
+        els.traitList.innerHTML = '';
+        rows.forEach(([key, label, hint]) => {
+            const value = state.traits[key] || 0;
+            const card = document.createElement('article');
+            card.className = 'trait-card';
+            card.innerHTML = `<strong>${label} · ${value}</strong><div class="trait-track" aria-hidden="true"><i style="width:${Math.min(100, value * 8)}%"></i></div><small>${hint}</small>`;
+            els.traitList.appendChild(card);
+        });
+    }
+
     function render(state, status) {
         const current = state || store.load();
         sleepy = window.PetState.isSleepy(current);
+        const scene = window.PetState.sceneById(current.current_scene);
+        const copy = SCENE_COPY[scene.id] || SCENE_COPY.barcelona_balcony;
         els.name.textContent = current.pet_name;
         els.title.textContent = current.pet_name;
+        els.eyebrow.textContent = copy.eyebrow;
+        els.stageBadge.textContent = window.PetState.stageTitle(current.stage);
         els.level.textContent = `Level ${current.intimacy_level}`;
         const into = window.PetState.xpIntoLevel(current.intimacy_xp);
         els.xp.textContent = `${into} / ${window.PetState.XP_PER_LEVEL} XP`;
         els.xpFill.style.width = `${Math.round(window.PetState.xpProgress(current.intimacy_xp) * 100)}%`;
         els.happy.textContent = String(current.happiness);
         els.coins.textContent = String(current.coins);
+        els.energy.textContent = String(current.travel_energy);
+        els.stageBg.src = scene.image;
+        els.stageBg.alt = copy.alt;
         els.hat.textContent = current.wearing_hat ? '🎩 Take Hat Off' : '🎩 Mosaic Hat';
         const canCheck = window.PetState.canCheckIn(current);
         els.checkin.disabled = !canCheck;
@@ -91,6 +302,14 @@
         if (sleepy && !busy) {
             els.bubble.textContent = 'I missed you! Tap me to wake up!';
         }
+        renderDecor(current);
+        renderAccessory(current);
+        renderTravel(current);
+        renderMap(current);
+        renderShop(current);
+        renderStickers(current);
+        renderTraits(current);
+        showTab(activeTab);
     }
 
     function persist(mutator, event, speech, sprite) {
@@ -98,6 +317,10 @@
         mutator(state);
         state.happiness = Math.min(100, state.happiness);
         state.intimacy_level = window.PetState.levelFromXp(state.intimacy_xp);
+        if (event && event.kind_care) {
+            state.traits = state.traits || { curious: 0, clever: 0, kind: 0 };
+            state.traits.kind += 1;
+        }
         const saved = store.save(state);
         store.syncPush(saved, event);
         render(saved);
@@ -119,6 +342,7 @@
             source: 'pet',
             coins_delta: 0,
             xp_delta: 2,
+            kind_care: true,
             meta: {}
         }, 'Good morning! I am so glad you are here.', SPRITES.excited);
     }
@@ -145,6 +369,7 @@
             source: kind,
             coins_delta: -window.PetState.FEED_COST,
             xp_delta: 5,
+            kind_care: true,
             meta: { food: kind }
         }, kind === 'apple' ? 'Yum! This apple is crunchy and sweet.' : 'Thank you! Seeds are my favourite snack.', SPRITES.eating);
     }
@@ -159,6 +384,7 @@
             source: 'tickle',
             coins_delta: 0,
             xp_delta: 4,
+            kind_care: true,
             meta: {}
         }, 'That tickles! I feel so happy.', SPRITES.happy);
     }
@@ -173,6 +399,7 @@
             source: 'pet',
             coins_delta: 0,
             xp_delta: 6,
+            kind_care: true,
             meta: {}
         }, 'Let us fly around the balcony!', SPRITES.excited);
     }
@@ -182,6 +409,7 @@
         const wearing = !store.load().wearing_hat;
         persist((state) => {
             state.wearing_hat = wearing;
+            state.equipped_accessory = wearing ? 'barcelona_hat' : null;
             state.happiness = Math.min(100, state.happiness + 3);
             state.intimacy_xp += 2;
         }, {
@@ -189,6 +417,7 @@
             source: 'barcelona_hat',
             coins_delta: 0,
             xp_delta: 2,
+            kind_care: true,
             meta: { wearing_hat: wearing }
         }, wearing ? 'Look at my Barcelona mosaic hat!' : 'Hat off! The sun feels warm.', wearing ? SPRITES.hat : SPRITES.happy);
     }
@@ -210,8 +439,212 @@
             source: 'daily',
             coins_delta: window.PetState.CHECKIN_COINS,
             xp_delta: 3,
+            kind_care: true,
             meta: { date: window.PetState.localDateKey() }
         }, 'Welcome back! Here are today\'s coins.', SPRITES.excited);
+    }
+
+    function flyToScene(sceneId) {
+        const state = store.load();
+        if (!state.unlocked_scenes.includes(sceneId)) return;
+        const saved = store.save(window.PetState.setScene(state, sceneId));
+        store.syncPush(saved, {
+            event_type: 'scene',
+            source: 'map',
+            coins_delta: 0,
+            xp_delta: 0,
+            meta: { scene: sceneId }
+        });
+        render(saved);
+        const scene = window.PetState.sceneById(sceneId);
+        say(`Let us visit ${scene.title}!`, SPRITES.excited);
+    }
+
+    function openPostcard(id) {
+        const card = window.PetState.postcardById(id);
+        if (!card) return;
+        openPostcardId = id;
+        els.postcardArt.src = card.image;
+        els.postcardArt.alt = card.title;
+        els.postcardTitle.textContent = card.title;
+        els.postcardStory.textContent = card.story;
+        els.postcardHint.textContent = '';
+        els.postcardQuestions.innerHTML = '';
+        card.questions.forEach((question, index) => {
+            const wrap = document.createElement('div');
+            wrap.innerHTML = `<p>${question.prompt}</p>`;
+            const row = document.createElement('div');
+            row.className = 'choice-row';
+            question.choices.forEach((choice) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'choice-btn';
+                btn.textContent = choice;
+                btn.addEventListener('click', () => answerPostcardQuestion(index, choice));
+                row.appendChild(btn);
+            });
+            wrap.appendChild(row);
+            els.postcardQuestions.appendChild(wrap);
+        });
+        if (card.factsUrl) {
+            els.postcardFacts.hidden = false;
+            els.postcardFacts.href = card.factsUrl;
+        } else {
+            els.postcardFacts.hidden = true;
+        }
+        els.postcardOverlay.hidden = false;
+        speak(card.story);
+    }
+
+    function answerPostcardQuestion(index, choice) {
+        const result = window.PetState.answerPostcard(store.load(), openPostcardId, index, choice);
+        if (!result.ok) {
+            els.postcardHint.textContent = 'Good try! Have another look!';
+            speak('Good try! Have another look!');
+            return;
+        }
+        const saved = store.save(result.state);
+        store.syncPush(saved, {
+            event_type: 'postcard_quiz',
+            source: 'travel',
+            coins_delta: result.bonus,
+            xp_delta: 0,
+            meta: { postcard: openPostcardId }
+        });
+        render(saved);
+        els.postcardHint.textContent = `Yes! Paco found a bonus sticker and +${result.bonus} coins.`;
+        speak('Yes! Well read.');
+    }
+
+    function sendTrip() {
+        if (!guardAwake()) return;
+        const state = store.load();
+        if (!window.PetState.canTravel(state)) {
+            say('Play a learning game to collect 3 Travel Energy, then I can fly!', idleSprite(state));
+            return;
+        }
+        busy = true;
+        els.travelFlight.hidden = false;
+        els.sprite.classList.add('is-flying');
+        setTimeout(() => {
+            const result = window.PetState.sendOnTrip(store.load());
+            const saved = store.save(result.state);
+            store.syncPush(saved, {
+                event_type: 'travel',
+                source: 'trip',
+                coins_delta: result.duplicate ? 5 : 0,
+                xp_delta: 0,
+                meta: { postcard: result.postcard ? result.postcard.id : null, unlocked: result.unlockedScene }
+            });
+            els.travelFlight.hidden = true;
+            els.sprite.classList.remove('is-flying');
+            busy = false;
+            render(saved);
+            if (result.unlockedScene) {
+                const scene = window.PetState.sceneById(result.unlockedScene);
+                els.unlockBanner.hidden = false;
+                els.unlockBanner.textContent = `Hooray! ${scene.title} is unlocked!`;
+                say(`A new scene! We can visit ${scene.title} now.`, SPRITES.excited);
+            } else if (result.postcard) {
+                say('I brought you a postcard!', SPRITES.excited);
+            } else {
+                say('I already have every postcard, so I brought bonus coins!', SPRITES.excited);
+            }
+            if (result.postcard) openPostcard(result.postcard.id);
+        }, 1100);
+    }
+
+    function startCheckout(itemId) {
+        const item = window.PetState.shopItem(itemId);
+        const state = store.load();
+        if (!item) return;
+        if (item.price === 0 || (item.kind !== 'snack' && state.items.includes(item.id))) {
+            if (item.kind === 'accessory') wearAccessory(item.id);
+            if (item.kind === 'decoration') toggleDecor(item.id, window.PetState.isDecorationPlaced(state, item.id));
+            return;
+        }
+        if (state.coins < item.price) {
+            say('Let us play a learning game to earn more coins. You can still pet me or play!', idleSprite(state));
+            return;
+        }
+        const kind = item.price <= 10 ? 'altogether' : 'change';
+        const challenge = window.PetState.makeCheckoutChallenge(item, kind === 'change' ? { kind: 'change', paid: 20 } : { kind: 'altogether', extraPrice: 0 });
+        if (kind === 'altogether' && challenge.extraPrice === 0) {
+            challenge.prompt = `How much altogether? This ${item.title} costs ${item.price} coins.`;
+            challenge.answer = item.price;
+        }
+        checkoutState = { item, challenge };
+        els.checkoutItem.textContent = `${item.emoji} ${item.title} · ${item.price} coins`;
+        els.checkoutPrompt.textContent = challenge.prompt;
+        els.checkoutInput.value = '';
+        els.checkoutHint.textContent = 'You can Skip & Buy if you like.';
+        els.checkoutOverlay.hidden = false;
+        els.checkoutInput.focus();
+    }
+
+    function finishPurchase(result, speech) {
+        if (!result.ok) {
+            els.checkoutHint.textContent = result.error || 'Let us play a learning game to earn more coins.';
+            return;
+        }
+        const saved = store.save(result.state);
+        store.syncPush(saved, {
+            event_type: 'shop',
+            source: result.item.id,
+            coins_delta: -result.item.price + (result.bonus || 0),
+            xp_delta: 0,
+            meta: { item: result.item.id, bonus: result.bonus || 0 }
+        });
+        els.checkoutOverlay.hidden = true;
+        checkoutState = null;
+        render(saved);
+        say(speech || `Thank you! I love my ${result.item.title}.`, result.item.kind === 'snack' ? SPRITES.eating : SPRITES.excited);
+    }
+
+    function submitCheckout(event) {
+        event.preventDefault();
+        if (!checkoutState) return;
+        const given = Number(els.checkoutInput.value);
+        const result = window.PetState.answerCheckout(store.load(), checkoutState.item, checkoutState.challenge, given);
+        if (!result.ok) {
+            els.checkoutHint.textContent = "Let's look again!";
+            speak("Let's look again!");
+            return;
+        }
+        finishPurchase(result, 'Clever maths! Here is a little bonus.');
+    }
+
+    function skipCheckout() {
+        if (!checkoutState) return;
+        const result = window.PetState.buyItem(store.load(), checkoutState.item.id, { skipCheckout: true });
+        finishPurchase(result);
+    }
+
+    function wearAccessory(id) {
+        const state = store.load();
+        const nextId = state.equipped_accessory === id ? null : id;
+        const saved = store.save(window.PetState.equipAccessory(state, nextId));
+        store.syncPush(saved, {
+            event_type: 'accessory',
+            source: id,
+            coins_delta: 0,
+            xp_delta: 0,
+            meta: { equipped_accessory: nextId }
+        });
+        render(saved);
+        say(nextId ? 'Look at my new accessory!' : 'Accessory off!', idleSprite(saved));
+    }
+
+    function toggleDecor(id, placed) {
+        const saved = store.save(window.PetState.toggleDecoration(store.load(), id, placed ? { hide: true } : { show: true }));
+        store.syncPush(saved, {
+            event_type: 'decoration',
+            source: id,
+            coins_delta: 0,
+            xp_delta: 0,
+            meta: { placed: !placed }
+        });
+        render(saved);
     }
 
     function openRename() {
@@ -267,7 +700,7 @@
                     source: 'parent',
                     coins_delta: 0,
                     xp_delta: 0,
-                    meta: { schema: 'may-paco-backup-v1' }
+                    meta: { schema: parsed.schema || 'may-paco-backup-v2' }
                 });
                 render(saved);
                 els.backupStatus.textContent = 'Backup restored.';
@@ -279,6 +712,9 @@
         reader.readAsText(file);
     }
 
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => showTab(btn.getAttribute('data-tab')));
+    });
     document.getElementById('feed-apple').addEventListener('click', () => feed('apple'));
     document.getElementById('feed-seeds').addEventListener('click', () => feed('seeds'));
     document.getElementById('pet-tickle').addEventListener('click', petTickle);
@@ -305,6 +741,12 @@
         restoreBackup(event.target.files && event.target.files[0]);
         event.target.value = '';
     });
+    els.tripBtn.addEventListener('click', sendTrip);
+    document.getElementById('postcard-speak').addEventListener('click', () => speak(els.postcardStory.textContent));
+    document.getElementById('postcard-close').addEventListener('click', () => { els.postcardOverlay.hidden = true; });
+    els.checkoutForm.addEventListener('submit', submitCheckout);
+    document.getElementById('checkout-skip').addEventListener('click', skipCheckout);
+    document.getElementById('checkout-cancel').addEventListener('click', () => { els.checkoutOverlay.hidden = true; });
 
     store.onChange(render);
 
@@ -319,7 +761,7 @@
     if (sleepy) {
         say('I missed you! Tap me to wake up!', SPRITES.sleepy);
     } else {
-        say(`Hello! I am ${store.load().pet_name}. Come and play on the balcony.`, idleSprite(store.load()));
+        say(stageSpeech(store.load()), idleSprite(store.load()));
     }
 
     store.syncFromCloud().then((state) => {

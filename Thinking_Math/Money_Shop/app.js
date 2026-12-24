@@ -163,6 +163,7 @@ function checkAnswer(event) {
   els.nextBtn.classList.remove('hidden');
   setFeedback('good', `Yes! The answer is ${state.expect === 'pence' ? formatPence(state.answerPence) : formatPounds(state.answerPence)}.`);
   if (window.LearningShell) window.LearningShell.setProgress(`⭐ ${state.stars}`);
+  if (window.PetRewards) window.PetRewards.awardRound('money-shop', 'Money Shop round');
 }
 
 els.modeButtons.forEach((button) => {

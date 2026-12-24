@@ -146,6 +146,9 @@
             if (quizPanel) quizPanel.hidden = false;
             quizIndex = 0;
             quizScore = 0;
+            if (window.PetRewards) {
+                window.PetRewards.awardRound('facts-portal', 'Facts story');
+            }
             renderQuestion();
             if (window.LearningShell) window.LearningShell.setTitle('Story quiz');
         }
@@ -211,6 +214,9 @@
         function finishQuiz() {
             const stars = quizScore === questions.length ? 3 : quizScore >= Math.ceil(questions.length / 2) ? 2 : 1;
             setStars(Math.max(Number(savedStars()), stars));
+            if (window.PetRewards) {
+                window.PetRewards.awardRound('facts-portal', 'Facts quiz');
+            }
             $('quiz-kind').textContent = 'Quiz complete';
             $('quiz-prompt').textContent = `You got ${quizScore} out of ${questions.length}.`;
             $('quiz-choices').innerHTML = '';

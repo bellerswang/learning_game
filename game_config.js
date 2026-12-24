@@ -12,6 +12,7 @@ const APP_CONFIG = {
         make24: true,
         shapeDetective: true,
         solarSystem: true,
-        gomoku: true
+        gomoku: true,
+        parakeetPet: true
     }
 };

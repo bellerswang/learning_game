@@ -17,7 +17,8 @@ const REQUIRED = [
   ['Maths Magic 24', 'Just_Fun/24_point/make_24.html'],
   ['Shape Detective', 'Just_Fun/Shape_Detective/index.html'],
   ['Solar System', 'Just_Fun/Solar_System/index.html'],
-  ['Gomoku', 'Just_Fun/Gomoku/index.html']
+  ['Gomoku', 'Just_Fun/Gomoku/index.html'],
+  ['Paco', 'Parakeet_Pet/index.html']
 ];
 
 test('homepage groups games under the four subject headers', () => {
@@ -53,4 +54,10 @@ test('parent corner holds changelog, update app, and grown-ups', () => {
 test('homepage uses the shared visual tokens and shell styles', () => {
   assert.match(html, /shared\/tokens\.css/);
   assert.match(html, /shared\/shell\.css/);
+});
+
+test('homepage shows a prominent Paco balcony entry', () => {
+  assert.match(html, /paco-banner/);
+  assert.match(html, /Parakeet_Pet\/index\.html/);
+  assert.match(html, /Paco/);
 });

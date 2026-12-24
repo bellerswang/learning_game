@@ -291,6 +291,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const correct = session.results.filter(Boolean).length;
       el.summaryScore.textContent = `${correct} out of ${session.questions.length} correct`;
       el.summaryNote.textContent = correct === session.questions.length ? 'Brilliant Year 3 work!' : 'Try the scratchpad on the tricky ones next time.';
+      if (window.PetRewards) window.PetRewards.awardRound('smart-blocks', 'Smart Blocks round');
       show('summary');
       return;
     }

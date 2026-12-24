@@ -224,6 +224,9 @@
         if (qIndex >= currentLevel.questions.length - 1 && locked) {
             const earned = score === currentLevel.questions.length ? 3 : score >= 3 ? 2 : 1;
             saveStars(Math.max(Number(stars()), earned));
+            if (window.PetRewards) {
+                window.PetRewards.awardRound('sentence-lab', 'Grammar Ladder level');
+            }
             document.getElementById('grammar-kind').textContent = currentLevel.title;
             document.getElementById('grammar-prompt').textContent = `You got ${score} out of ${currentLevel.questions.length}.`;
             document.getElementById('grammar-sentence').hidden = true;

@@ -11,20 +11,22 @@
     <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
     <title>Word Match · Magic Learning Toolbox</title>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="word-match.css?v=3">
+    <link rel="stylesheet" href="../../shared/tokens.css">
+    <link rel="stylesheet" href="../../shared/shell.css">
+    <link rel="stylesheet" href="word-match.css?v=4">
 </head>
 <body>
-    <main class="app-shell">
-        <header class="site-header">
-            <a class="home-link" href="../../index.html" aria-label="Back to games">🏠 <span>Games</span></a>
-            <div class="brand"><span class="brand-mark" aria-hidden="true">✦</span><span>Word Match</span></div>
-            <span class="header-spacer" aria-hidden="true"></span>
-        </header>
+    <header class="shell-bar">
+        <button class="shell-back" id="shell-back" type="button">← 返回</button>
+        <h1 class="shell-title" id="shell-title">Word Match</h1>
+        <span class="shell-progress" id="shell-progress">⭐ 0</span>
+    </header>
 
+    <main class="app-shell shell-main">
         <section class="setup-screen" id="setup-screen" aria-labelledby="setup-title">
             <div class="intro">
                 <p class="eyebrow">320+ words · 10 topics · 5 modes</p>
-                <h1 id="setup-title">Read, match,<br><span>and level up your words.</span></h1>
+                <h2 id="setup-title">Read, match,<br><span>and level up your words.</span></h2>
                 <p class="lead">Build vocabulary with opposites, English clues, sentence puzzles and extra decoys — plus a classic photo warm-up. No mistakes spoiled on your first try, and 0 mistakes earns 3 stars.</p>
             </div>
 
@@ -42,7 +44,9 @@
                     <div class="level-list" id="topic-list" role="group" aria-label="Topic pack"></div>
                 </div>
 
-                <button class="primary-button start-button" id="start-button" type="button" disabled>Start round <span aria-hidden="true">→</span></button>
+                <div class="shell-actions">
+                    <button class="primary-button start-button" id="start-button" type="button" disabled>Start round <span aria-hidden="true">→</span></button>
+                </div>
 
                 <div class="reward-shelf">
                     <p class="reward-line" id="reward-line">⭐ 0 stars</p>
@@ -57,7 +61,6 @@
 
         <section class="play-screen" id="play-screen" aria-label="Word Match board" hidden>
             <div class="play-topline">
-                <button class="text-button" id="quit-button" type="button">← Topics</button>
                 <div class="round-title-group">
                     <span class="round-label" id="round-label">All Topics</span>
                     <span class="mode-badge" id="mode-badge">EN–中</span>
@@ -72,16 +75,13 @@
                 <div class="hud-pill"><span>Streak</span><strong id="streak">0</strong></div>
             </div>
 
-            <!-- Two-column text match area (EN-ZH, Opposites, Clue) -->
             <div class="match-area" id="match-area" hidden>
                 <div class="match-col" id="col-left" role="group" aria-label="English words"></div>
                 <div class="match-col" id="col-right" role="group" aria-label="Matches"></div>
             </div>
 
-            <!-- Classic picture warm-up board -->
             <div class="board" id="pic-board" role="group" aria-label="Word and picture cards" hidden></div>
 
-            <!-- Sentence gap-fill area -->
             <div class="gap-area" id="gap-area" hidden>
                 <p class="gap-progress" id="gap-progress">Sentence 1 of 10</p>
                 <div class="gap-card">
@@ -143,6 +143,7 @@
         </section>
     </div>
 
-    <script src="word-match.js?v=3"></script>
+    <script src="../../shared/shell.js"></script>
+    <script src="word-match.js?v=4"></script>
 </body>
 </html>

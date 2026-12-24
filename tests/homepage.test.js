@@ -1,0 +1,55 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const root = path.join(__dirname, '..');
+const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+
+const REQUIRED = [
+  ['Word Match', 'Words_Stories/word_match/index.html'],
+  ['Sentence Lab', 'Words_Stories/English_station/sentence_lab.html'],
+  ['Facts Portal', 'Facts_Portal/index.html'],
+  ['Smart Blocks', 'Thinking_Math/Smart_Blocks/index.html'],
+  ['Money Shop', 'Thinking_Math/Money_Shop/index.html'],
+  ['Time Monster', 'Thinking_Math/Time_Learning/index.html'],
+  ['Maths Magic 24', 'Just_Fun/24_point/make_24.html'],
+  ['Shape Detective', 'Just_Fun/Shape_Detective/index.html'],
+  ['Solar System', 'Just_Fun/Solar_System/index.html'],
+  ['Gomoku', 'Just_Fun/Gomoku/index.html']
+];
+
+test('homepage groups games under the four subject headers', () => {
+  for (const heading of ['英语', '数学', '科学', '娱乐']) {
+    assert.match(html, new RegExp(heading));
+  }
+});
+
+test('homepage lists the required games and every href exists', () => {
+  for (const [label, rel] of REQUIRED) {
+    assert.match(html, new RegExp(label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+    assert.equal(fs.existsSync(path.join(root, rel)), true, rel);
+    assert.match(html, new RegExp(rel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+  }
+
+  const hrefs = [...html.matchAll(/href="([^"]+)"/g)].map((m) => m[1]);
+  for (const href of hrefs) {
+    if (/^(https?:|mailto:|#)/.test(href)) continue;
+    const clean = href.replace(/^\.\//, '').split('?')[0];
+    assert.equal(fs.existsSync(path.join(root, clean)), true, `missing ${href}`);
+  }
+});
+
+test('parent corner holds changelog, update app, and grown-ups', () => {
+  assert.match(html, /家长入口/);
+  assert.match(html, /id="parent-modal"/);
+  assert.match(html, /Changelog/);
+  assert.match(html, /Update App/);
+  assert.match(html, /Grown-ups/);
+  assert.match(html, /2026-12-24/);
+});
+
+test('homepage uses the shared visual tokens and shell styles', () => {
+  assert.match(html, /shared\/tokens\.css/);
+  assert.match(html, /shared\/shell\.css/);
+});

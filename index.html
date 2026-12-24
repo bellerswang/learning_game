@@ -1,359 +1,172 @@
 <!DOCTYPE html>
-<html lang="en">
-
+<html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
     <meta name="google-site-verification" content="bpec6YRoSQnASJe_JJ99l46gR6VpI1HyRpT2P7X1nfU" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="theme-color" content="#f7f3ea">
     <title>Magic Learning Toolbox</title>
     <link rel="icon" type="image/png" href="favicon.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
-    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="manifest" href="site.webmanifest">
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
-    <style>
-        :root {
-            --paper: rgba(255, 255, 255, 0.74);
-            --ink: #334155;
-            --pink: #ec4899;
-            --soft-border: rgba(255, 255, 255, 0.92);
-        }
-
-        body {
-            font-family: 'Fredoka', sans-serif;
-            color: var(--ink);
-            background:
-                radial-gradient(circle at top left, rgba(251, 207, 232, 0.95), transparent 32rem),
-                radial-gradient(circle at 88% 8%, rgba(186, 230, 253, 0.8), transparent 28rem),
-                radial-gradient(circle at 18% 82%, rgba(254, 240, 138, 0.6), transparent 26rem),
-                linear-gradient(135deg, #fff7ed 0%, #fff1f2 48%, #eef2ff 100%);
-        }
-
-        .toolbox-shell {
-            animation: rise-in 0.45s ease both;
-        }
-
-        .section-card {
-            background: var(--paper);
-            border: 2px solid var(--soft-border);
-            box-shadow: 0 22px 60px rgba(236, 72, 153, 0.13);
-            backdrop-filter: blur(12px);
-            animation: rise-in 0.5s ease both;
-        }
-
-        .section-card:nth-of-type(2) {
-            animation-delay: 0.05s;
-        }
-
-        .section-card:nth-of-type(3) {
-            animation-delay: 0.1s;
-        }
-
-        .app-btn {
-            min-height: 9rem;
-            isolation: isolate;
-            transition: transform 0.18s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.18s ease, filter 0.18s ease;
-        }
-
-        .app-btn::after {
-            content: "";
-            position: absolute;
-            inset: 0.75rem;
-            z-index: -1;
-            border-radius: 1.5rem;
-            background: linear-gradient(135deg, rgba(255, 255, 255, 0.34), transparent 58%);
-            pointer-events: none;
-        }
-
-        .app-btn:hover {
-            transform: translateY(-4px) rotate(-0.5deg);
-            filter: saturate(1.06);
-            box-shadow: 0 18px 30px rgba(15, 23, 42, 0.16);
-        }
-
-        .app-btn:active {
-            transform: scale(0.97) translateY(4px);
-            border-bottom-width: 0;
-            margin-top: 8px;
-        }
-
-        .block-icon {
-            text-shadow: 0 8px 18px rgba(15, 23, 42, 0.18);
-        }
-
-        @keyframes rise-in {
-            from {
-                opacity: 0;
-                transform: translateY(16px);
-            }
-
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-    </style>
+    <link rel="stylesheet" href="shared/tokens.css">
+    <link rel="stylesheet" href="shared/shell.css">
+    <link rel="stylesheet" href="home.css">
 </head>
-
-<body class="min-h-screen flex flex-col items-center p-5 sm:p-6 selection:bg-pink-200" style="min-height:100vh;min-height:100dvh;padding-top:max(1.25rem,env(safe-area-inset-top));padding-left:max(1.25rem,env(safe-area-inset-left));padding-right:max(1.25rem,env(safe-area-inset-right));">
-    <header class="w-full max-w-5xl text-center mt-4 mb-8 space-y-3 toolbox-shell">
-        <div class="inline-flex items-center gap-2 rounded-full bg-white/75 px-4 py-2 text-sm font-bold text-pink-500 shadow-sm border border-white">
-            <span>Magic game shelf</span>
-            <span aria-hidden="true">&#10024;</span>
-        </div>
-        <h1 class="text-4xl sm:text-6xl font-bold text-pink-500 drop-shadow-sm tracking-wide">Magic Learning Toolbox</h1>
-        <p class="text-pink-400 font-medium text-lg sm:text-xl">Pick a block and jump straight into an activity.</p>
+<body class="home-page">
+    <header class="shell-bar">
+        <span class="shell-back" hidden aria-hidden="true"></span>
+        <h1 class="shell-title" id="shell-title">Magic Learning Toolbox</h1>
+        <button class="parent-entry" id="parent-open" type="button">家长入口</button>
     </header>
 
-    <main class="w-full max-w-5xl flex flex-col gap-6 pb-12 toolbox-shell">
-        <section class="section-card rounded-[2rem] p-4 sm:p-5">
-            <div class="flex items-center justify-between gap-4 mb-4 px-1">
-                <div>
-                    <p class="text-sm font-bold uppercase tracking-[0.18em] text-pink-300">Think and build</p>
-                    <h2 class="text-2xl sm:text-3xl font-bold text-pink-500">Thinking & Math</h2>
-                </div>
-                <span class="text-4xl" aria-hidden="true">&#129504;</span>
-            </div>
+    <main class="shell-main">
+        <p class="home-lead">Pick a game and start playing.</p>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-                <a href="./Thinking_Math/Money_Shop/index.html" data-module="moneyShop"
-                    class="app-btn relative group flex flex-col justify-between p-6 rounded-3xl shadow-lg border-b-8 w-full text-2xl font-bold bg-emerald-400 border-emerald-600 text-white hover:bg-emerald-300">
-                    <span class="block-icon text-5xl self-end group-hover:scale-110 transition-transform" aria-hidden="true">&#128183;</span>
-                    <span class="drop-shadow-md">Money Shop</span>
+        <section class="subject-block" aria-labelledby="subj-en">
+            <h2 id="subj-en">英语</h2>
+            <div class="game-grid">
+                <a class="game-card tone-teal" href="Words_Stories/word_match/index.html" data-module="wordMatch">
+                    <span class="icon" aria-hidden="true">🖼️</span>
+                    <span>Word Match</span>
                 </a>
-
-                <a href="./Thinking_Math/Prob_game/index.html" data-module="probability"
-                    class="app-btn relative group flex flex-col justify-between p-6 rounded-3xl shadow-lg border-b-8 w-full text-2xl font-bold bg-sky-400 border-sky-600 text-white hover:bg-sky-300">
-                    <span class="block-icon text-5xl self-end group-hover:scale-110 transition-transform" aria-hidden="true">&#127922;</span>
-                    <span class="drop-shadow-md">Probability Games</span>
-                    <span class="text-xs font-normal opacity-80">(Work in Progress)</span>
+                <a class="game-card tone-fuchsia" href="Words_Stories/English_station/sentence_lab.html" data-module="sentenceLab">
+                    <span class="icon" aria-hidden="true">🧪</span>
+                    <span>Sentence Lab</span>
                 </a>
-
-                <a href="./Thinking_Math/Smart_Blocks/index.html" data-module="smartblocks"
-                    class="app-btn relative group flex flex-col justify-between p-6 rounded-3xl shadow-lg border-b-8 w-full text-2xl font-bold bg-rose-400 border-rose-600 text-white hover:bg-rose-300">
-                    <span class="block-icon text-5xl self-end group-hover:scale-110 transition-transform" aria-hidden="true">&#129522;</span>
-                    <span class="drop-shadow-md">Smart Blocks Maths</span>
-                </a>
-
-                <a href="./Just_Fun/24_point/make_24.html" data-module="make24"
-                    class="app-btn relative group flex flex-col justify-between p-6 rounded-3xl shadow-lg border-b-8 w-full text-2xl font-bold bg-indigo-400 border-indigo-600 text-white hover:bg-indigo-300">
-                    <span class="block-icon text-5xl self-end group-hover:scale-110 transition-transform" aria-hidden="true">&#10024;</span>
-                    <span class="drop-shadow-md">Maths Magic (24)</span>
-                </a>
-
-                <a href="./Thinking_Math/Time_Learning/index.html" data-module="timeLearning"
-                    class="app-btn relative group flex flex-col justify-between p-6 rounded-3xl shadow-lg border-b-8 w-full text-2xl font-bold bg-pink-400 border-pink-600 text-white hover:bg-pink-300">
-                    <span class="block-icon text-5xl self-end group-hover:scale-110 transition-transform" aria-hidden="true">&#9200;</span>
-                    <span class="drop-shadow-md">Time Monster's Train</span>
-                </a>
-
-                <a href="./Thinking_Math/Fact_Family/index.html" data-module="factFamily"
-                    class="app-btn relative group flex flex-col justify-between p-6 rounded-3xl shadow-lg border-b-8 w-full text-2xl font-bold bg-amber-400 border-amber-600 text-white hover:bg-amber-300">
-                    <span class="block-icon text-5xl self-end group-hover:scale-110 transition-transform" aria-hidden="true">&#128302;</span>
-                    <span class="drop-shadow-md">Fact Family Quest</span>
+                <a class="game-card tone-purple" href="Facts_Portal/index.html" data-module="factsPortal">
+                    <span class="icon" aria-hidden="true">📜</span>
+                    <span>Facts Portal</span>
                 </a>
             </div>
         </section>
 
-        <section class="section-card rounded-[2rem] p-4 sm:p-5">
-            <div class="flex items-center justify-between gap-4 mb-4 px-1">
-                <div>
-                    <p class="text-sm font-bold uppercase tracking-[0.18em] text-emerald-300">Read and create</p>
-                    <h2 class="text-2xl sm:text-3xl font-bold text-emerald-500">Words & Stories</h2>
-                </div>
-                <span class="text-4xl" aria-hidden="true">&#128214;</span>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-                <a href="./Words_Stories/Learning_dict/index.html" data-module="dictionary"
-                    class="app-btn relative group flex flex-col justify-between p-6 rounded-3xl shadow-lg border-b-8 w-full text-2xl font-bold bg-emerald-400 border-emerald-600 text-white hover:bg-emerald-300">
-                    <span class="block-icon text-5xl self-end group-hover:scale-110 transition-transform" aria-hidden="true">&#128218;</span>
-                    <span class="drop-shadow-md">Magic Dictionary</span>
+        <section class="subject-block" aria-labelledby="subj-math">
+            <h2 id="subj-math">数学</h2>
+            <div class="game-grid">
+                <a class="game-card tone-rose" href="Thinking_Math/Smart_Blocks/index.html" data-module="smartblocks">
+                    <span class="icon" aria-hidden="true">🧱</span>
+                    <span>Smart Blocks</span>
                 </a>
-
-                <a href="./Words_Stories/English_station/sentence_lab.html" data-module="sentenceLab"
-                    class="app-btn relative group flex flex-col justify-between p-6 rounded-3xl shadow-lg border-b-8 w-full text-2xl font-bold bg-fuchsia-500 border-fuchsia-700 text-white hover:bg-fuchsia-400">
-                    <span class="block-icon text-5xl self-end group-hover:scale-110 transition-transform" aria-hidden="true">&#129514;</span>
-                    <span class="drop-shadow-md">Magic Sentence Lab</span>
+                <a class="game-card tone-emerald" href="Thinking_Math/Money_Shop/index.html" data-module="moneyShop">
+                    <span class="icon" aria-hidden="true">💷</span>
+                    <span>Money Shop</span>
                 </a>
-
-                <a href="./Words_Stories/word_match/index.html" data-module="wordMatch"
-                    class="app-btn relative group flex flex-col justify-between p-6 rounded-3xl shadow-lg border-b-8 w-full text-2xl font-bold bg-teal-400 border-teal-600 text-white hover:bg-teal-300">
-                    <span class="block-icon text-5xl self-end group-hover:scale-110 transition-transform" aria-hidden="true">&#128290;</span>
-                    <span class="drop-shadow-md">Word Match</span>
-                    <span class="text-sm font-normal opacity-90">Match 10 words to their pictures</span>
+                <a class="game-card tone-pink" href="Thinking_Math/Time_Learning/index.html" data-module="timeLearning">
+                    <span class="icon" aria-hidden="true">⏰</span>
+                    <span>Time Monster</span>
+                </a>
+                <a class="game-card tone-indigo" href="Just_Fun/24_point/make_24.html" data-module="make24">
+                    <span class="icon" aria-hidden="true">✨</span>
+                    <span>Maths Magic 24</span>
+                </a>
+                <a class="game-card tone-cyan" href="Just_Fun/Shape_Detective/index.html" data-module="shapeDetective">
+                    <span class="icon" aria-hidden="true">🔎</span>
+                    <span>Shape Detective</span>
                 </a>
             </div>
         </section>
 
-        <section class="section-card rounded-[2rem] p-4 sm:p-5">
-            <div class="flex items-center justify-between gap-4 mb-4 px-1">
-                <div>
-                    <p class="text-sm font-bold uppercase tracking-[0.18em] text-purple-300">Remember and discover</p>
-                    <h2 class="text-2xl sm:text-3xl font-bold text-purple-500">Facts Portal</h2>
-                </div>
-                <span class="text-4xl" aria-hidden="true">&#128301;</span>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <a href="./Facts_Portal/index.html" data-module="factsPortal"
-                    class="app-btn relative group flex flex-col justify-between p-6 rounded-3xl shadow-lg border-b-8 w-full text-2xl font-bold bg-purple-400 border-purple-700 text-white hover:bg-purple-300">
-                    <span class="block-icon text-5xl self-end group-hover:scale-110 transition-transform" aria-hidden="true">&#128220;</span>
-                    <span class="drop-shadow-md">Facts Portal</span>
-                    <span class="text-sm font-normal opacity-90">Places we visited, things we learned</span>
+        <section class="subject-block" aria-labelledby="subj-sci">
+            <h2 id="subj-sci">科学</h2>
+            <div class="game-grid">
+                <a class="game-card tone-blue" href="Just_Fun/Solar_System/index.html" data-module="solarSystem">
+                    <span class="icon" aria-hidden="true">🪐</span>
+                    <span>Solar System</span>
                 </a>
             </div>
         </section>
 
-        <section class="section-card rounded-[2rem] p-4 sm:p-5">
-            <div class="flex items-center justify-between gap-4 mb-4 px-1">
-                <div>
-                    <p class="text-sm font-bold uppercase tracking-[0.18em] text-blue-300">Play and explore</p>
-                    <h2 class="text-2xl sm:text-3xl font-bold text-blue-500">Just for Fun</h2>
-                </div>
-                <span class="text-4xl" aria-hidden="true">&#127912;</span>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-                <a href="./Just_Fun/Shape_Detective/index.html" data-module="shapeDetective"
-                    class="app-btn relative group flex flex-col justify-between p-6 rounded-3xl shadow-lg border-b-8 w-full text-2xl font-bold bg-teal-400 border-teal-600 text-white hover:bg-teal-300">
-                    <span class="block-icon text-5xl self-end group-hover:scale-110 transition-transform" aria-hidden="true">&#128269;</span>
-                    <span class="drop-shadow-md">Shape Detective</span>
+        <section class="subject-block" aria-labelledby="subj-fun">
+            <h2 id="subj-fun">娱乐</h2>
+            <div class="game-grid">
+                <a class="game-card tone-stone" href="Just_Fun/Gomoku/index.html" data-module="gomoku">
+                    <span class="icon" aria-hidden="true">⚫</span>
+                    <span>Gomoku</span>
                 </a>
-
-                <a href="./Just_Fun/Firework_launcher/index.html" data-module="fireworks"
-                    class="app-btn relative group flex flex-col justify-between p-6 rounded-3xl shadow-lg border-b-8 w-full text-2xl font-bold bg-violet-400 border-violet-600 text-white hover:bg-violet-300">
-                    <span class="block-icon text-5xl self-end group-hover:scale-110 transition-transform" aria-hidden="true">&#127878;</span>
-                    <span class="drop-shadow-md">Fireworks!</span>
-                </a>
-
-                <a href="./Just_Fun/Falling_Friends/index.html" data-module="fallingFriends"
-                    class="app-btn relative group flex flex-col justify-between p-6 rounded-3xl shadow-lg border-b-8 w-full text-2xl font-bold bg-orange-400 border-orange-600 text-white hover:bg-orange-300">
-                    <span class="block-icon text-5xl self-end group-hover:scale-110 transition-transform" aria-hidden="true">&#129409;</span>
-                    <span class="drop-shadow-md">Falling Friends</span>
-                </a>
-
-                <a href="./Just_Fun/hive/index.html" data-module="hive"
-                    class="app-btn relative group flex flex-col justify-between p-6 rounded-3xl shadow-lg border-b-8 w-full text-2xl font-bold bg-yellow-400 border-yellow-600 text-yellow-900 hover:bg-yellow-300">
-                    <span class="block-icon text-5xl self-end group-hover:scale-110 transition-transform" aria-hidden="true">&#128029;</span>
-                    <span class="drop-shadow-md">Hive (Insect Chess)</span>
-                </a>
-
-                <a href="./Just_Fun/Gomoku/index.html" data-module="gomoku"
-                    class="app-btn relative group flex flex-col justify-between p-6 rounded-3xl shadow-lg border-b-8 w-full text-2xl font-bold bg-stone-500 border-stone-700 text-white hover:bg-stone-400">
-                    <span class="block-icon text-5xl self-end group-hover:scale-110 transition-transform" aria-hidden="true">&#9899;</span>
-                    <span class="drop-shadow-md">五子棋 Gomoku</span>
-                </a>
-
-                <a href="./Just_Fun/Solar_System/index.html" data-module="solarSystem"
-                    class="app-btn relative group flex flex-col justify-between p-6 rounded-3xl shadow-lg border-b-8 w-full text-2xl font-bold bg-blue-500 border-blue-700 text-white hover:bg-blue-400">
-                    <span class="block-icon text-5xl self-end group-hover:scale-110 transition-transform" aria-hidden="true">&#129680;</span>
-                    <span class="drop-shadow-md">Space Adventure</span>
-                </a>
-
-                <a href="./Just_Fun/Memory_Match/index.html" data-module="memoryMatch"
-                    class="app-btn relative group flex flex-col justify-between p-6 rounded-3xl shadow-lg border-b-8 w-full text-2xl font-bold bg-pink-400 border-pink-600 text-white hover:bg-pink-300">
-                    <span class="block-icon text-5xl self-end group-hover:scale-110 transition-transform" aria-hidden="true">&#129513;</span>
-                    <span class="drop-shadow-md">Memory Match</span>
-                </a>
-            </div>
-        </section>
-
-        <section class="section-card rounded-[2rem] p-5">
-            <div class="flex flex-col gap-4">
-                <div>
-                    <p class="text-sm font-bold uppercase tracking-[0.18em] text-pink-300">Update history</p>
-                    <h2 class="text-2xl font-bold text-pink-500">Changelog</h2>
-                </div>
-                <div class="text-slate-500 space-y-2 text-sm">
-                    <div class="border-l-4 border-pink-400 pl-3">
-                        <strong class="text-slate-700">2026-12-19</strong>
-                        <p class="mt-1">Upgrade Word Match with a 320-word text-only bank across 10 topic packs (with Chinese meanings, English clues, example sentences, and 58 opposite pairs) so new vocabulary loads quickly with built-in British English speech and no extra images.</p>
-                        <p class="mt-1">Add five modes (Word ↔ 中文, Opposites, Word ↔ Clue, Sentence Lab, and Picture Warm-up with all 6 levels unlocked), three difficulty levels with decoy cards, delayed hints on the first mistake, 1–3 star accuracy rewards, streak tracking, smart missed-word review, and mastery progress in the grown-ups view.</p>
-                    </div>
-                    <div class="border-l-4 border-pink-400 pl-3">
-                        <strong class="text-slate-700">2026-12-17</strong>
-                        <p class="mt-1">Word Match grows to 60 words in six levels of ten, each with its own picture. Pick Level 1–6 or Mixed (ten random words from the levels you have opened).</p>
-                        <p class="mt-1">Level 1 is open from the start and finishing a level opens the next one; locked levels stay visible but greyed out, and grown-ups can unlock everything from the progress view. Personal bests are now kept per level, and earlier group bests are kept for reference.</p>
-                    </div>
-                    <div class="border-l-4 border-pink-400 pl-3">
-                        <strong class="text-slate-700">2026-12-15</strong>
-                        <p class="mt-1">Add Word Match: ten English words and ten pictures are shuffled together, and tapping a word then its picture clears the pair. Choose group A, group B, or Mixed (ten random words from all twenty).</p>
-                        <p class="mt-1">A wrong tap only wobbles the cards and shows a gentle hint, with no penalty. Each round is timed with a personal best per group, stars are earned for rounds finished rather than accuracy, and a grown-ups view shows rounds per day, rounds per week against a target of three, and the words most often missed.</p>
-                    </div>
-                    <div class="border-l-4 border-pink-400 pl-3">
-                        <strong class="text-slate-700">2026-11-23</strong>
-                        <p class="mt-1">Add 五子棋 Gomoku, a 15×15 five-in-a-row game for two players on one screen or versus a beatable computer (Easy and Normal), with undo, restart, and a board that fits iPhone and iPad.</p>
-                        <p class="mt-1">Add a magnifier while a finger is on the Gomoku board, so a small crossing is easier to choose. The stone is placed when the finger lifts.</p>
-                    </div>
-                    <div class="border-l-4 border-pink-400 pl-3">
-                        <strong class="text-slate-700">2026-10-03</strong>
-                        <p class="mt-1">Add Facts Portal with a seven-card Mona Lisa story for remembering our Louvre visit.</p>
-                        <p class="mt-1">Remove the device simulator and iframe wrapper from normal gameplay. Games now open as responsive top-level pages with direct links back to the game shelf.</p>
-                    </div>
-                    <div class="border-l-4 border-pink-400 pl-3">
-                        <strong class="text-slate-700">2026-09-26</strong>
-                        <p class="mt-1">Add Memory Match with 11 pairs per round and a pool of 16 pictures, plus shuffled cards, move tracking, and restart support.</p>
-                    </div>
-                    <div class="border-l-4 border-pink-400 pl-3">
-                        <strong class="text-slate-700">2026-06-28</strong>
-                        <p class="mt-1">Add Falling Friends, a mobile tap game with cute falling shapes, scoring, levels, coins, unlocks, and saved progress.</p>
-                    </div>
-                    <div class="border-l-4 border-pink-400 pl-3">
-                        <strong class="text-slate-700">2026-06-14</strong>
-                        <p class="mt-1">Previously added a simulated iPhone/iPad device switcher; removed on 2026-10-03 in favour of native responsive layouts.</p>
-                        <p class="mt-1">Refactor Time Monster's Train (clock game) into 3 difficulty levels (Minute Hand, Hour Hand, Combined) and add a hidden interactive second hand ticking feature.</p>
-                        <p class="mt-1">Previously fixed a wrapper iframe routing bug; the simulator wrapper was removed on 2026-10-03.</p>
-                        <p class="mt-1">Simplify the clock game UI layout by removing the train and monster cartoon scene, adding a custom popup celebration alert card with enhanced confetti when answering correctly.</p>
-                        <p class="mt-1">Increase the size of the clock face, clock hands, and numbers in the clock game to fill out iOS screens and improve readability.</p>
-                        <p class="mt-1">Regenerate and replace the app touch icon and favicon with a dedicated children's learning toolbox design in the form of a full-bleed 3D claymation iOS app icon.</p>
-                    </div>
-                    <div class="border-l-4 border-pink-400 pl-3">
-                        <strong class="text-slate-700">2026-06-13</strong>
-                        <p class="mt-1">Add Google Search Console verification meta tag to all HTML pages in the project.</p>
-                        <p class="mt-1">Design and integrate a high-quality 3D clay-style app icon and favicon for mobile Home Screen optimization.</p>
-                        <p class="mt-1">Rename application to 'Magic Learning Toolbox' and generalize all user-facing names, greetings, and storage keys for classmates' sharing.</p>
-                        <p class="mt-1">Remove the Bee Farm Math (进位加减法) game module.</p>
-                        <p class="mt-1">Add local split-screen 2-player Wizard Duel mode for Maths Magic (Make 10/20/24).</p>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <section class="section-card rounded-[2rem] p-5">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                    <p class="text-sm font-bold uppercase tracking-[0.18em] text-slate-300">App tools</p>
-                    <h2 class="text-2xl font-bold text-slate-600">Keep the toolbox fresh</h2>
-                    <p class="text-slate-500 mt-1">If a new game does not appear, refresh the saved app shell.</p>
-                </div>
-                <button onclick="window.location.reload(true)"
-                    class="app-btn px-6 py-4 bg-white/80 text-slate-500 rounded-3xl font-bold border-b-8 border-slate-200 hover:bg-white active:scale-95 transition-all flex items-center justify-center gap-2">
-                    <span>Update App</span>
-                    <span class="text-xl" aria-hidden="true">&#128260;</span>
-                </button>
             </div>
         </section>
     </main>
 
+    <div class="parent-overlay" id="parent-overlay" hidden>
+        <section class="parent-modal" id="parent-modal" role="dialog" aria-modal="true" aria-labelledby="parent-title">
+            <div class="parent-head">
+                <h2 id="parent-title">家长入口</h2>
+                <button class="parent-close" id="parent-close" type="button">关闭</button>
+            </div>
+
+            <h3>Grown-ups</h3>
+            <p>Progress stays on this device. Word Match keeps a Grown-ups view for rounds, stars, and missed words. Magic Dictionary can use the built-in word list without an online key.</p>
+
+            <h3>Update App</h3>
+            <p>If a new game does not appear, refresh the saved app shell.</p>
+            <button class="parent-action primary-button" id="update-app" type="button">Update App</button>
+
+            <h3>Changelog</h3>
+            <div class="changelog">
+                <article>
+                    <strong>2026-12-24</strong>
+                    <p>Remove the hardcoded dictionary API key, unused wrapper and unfinished math folders, and extra homepage games. Add a shared iPhone and iPad shell, a subject-grouped homepage with a parent corner, and Word Match as the first game on that shell.</p>
+                </article>
+                <article>
+                    <strong>2026-12-19</strong>
+                    <p>Upgrade Word Match with a 320-word text-only bank across 10 topic packs (with Chinese meanings, English clues, example sentences, and 58 opposite pairs) so new vocabulary loads quickly with built-in British English speech and no extra images.</p>
+                    <p>Add five modes (Word ↔ 中文, Opposites, Word ↔ Clue, Sentence Lab, and Picture Warm-up with all 6 levels unlocked), three difficulty levels with decoy cards, delayed hints on the first mistake, 1–3 star accuracy rewards, streak tracking, smart missed-word review, and mastery progress in the grown-ups view.</p>
+                </article>
+                <article>
+                    <strong>2026-12-17</strong>
+                    <p>Word Match grows to 60 words in six levels of ten, each with its own picture. Pick Level 1–6 or Mixed (ten random words from the levels you have opened).</p>
+                    <p>Level 1 is open from the start and finishing a level opens the next one; locked levels stay visible but greyed out, and grown-ups can unlock everything from the progress view. Personal bests are now kept per level, and earlier group bests are kept for reference.</p>
+                </article>
+                <article>
+                    <strong>2026-12-15</strong>
+                    <p>Add Word Match: ten English words and ten pictures are shuffled together, and tapping a word then its picture clears the pair. Choose group A, group B, or Mixed (ten random words from all twenty).</p>
+                    <p>A wrong tap only wobbles the cards and shows a gentle hint, with no penalty. Each round is timed with a personal best per group, stars are earned for rounds finished rather than accuracy, and a grown-ups view shows rounds per day, rounds per week against a target of three, and the words most often missed.</p>
+                </article>
+                <article>
+                    <strong>2026-11-23</strong>
+                    <p>Add 五子棋 Gomoku, a 15×15 five-in-a-row game for two players on one screen or versus a beatable computer (Easy and Normal), with undo, restart, and a board that fits iPhone and iPad.</p>
+                    <p>Add a magnifier while a finger is on the Gomoku board, so a small crossing is easier to choose. The stone is placed when the finger lifts.</p>
+                </article>
+                <article>
+                    <strong>2026-10-03</strong>
+                    <p>Add Facts Portal with a seven-card Mona Lisa story for remembering our Louvre visit.</p>
+                    <p>Remove the device simulator and iframe wrapper from normal gameplay. Games now open as responsive top-level pages with direct links back to the game shelf.</p>
+                </article>
+                <article>
+                    <strong>2026-09-26</strong>
+                    <p>Add Memory Match with 11 pairs per round and a pool of 16 pictures, plus shuffled cards, move tracking, and restart support.</p>
+                </article>
+                <article>
+                    <strong>2026-06-28</strong>
+                    <p>Add Falling Friends, a mobile tap game with cute falling shapes, scoring, levels, coins, unlocks, and saved progress.</p>
+                </article>
+                <article>
+                    <strong>2026-06-14</strong>
+                    <p>Previously added a simulated iPhone/iPad device switcher; removed on 2026-10-03 in favour of native responsive layouts.</p>
+                    <p>Refactor Time Monster's Train (clock game) into 3 difficulty levels (Minute Hand, Hour Hand, Combined) and add a hidden interactive second hand ticking feature.</p>
+                    <p>Previously fixed a wrapper iframe routing bug; the simulator wrapper was removed on 2026-10-03.</p>
+                    <p>Simplify the clock game UI layout by removing the train and monster cartoon scene, adding a custom popup celebration alert card with enhanced confetti when answering correctly.</p>
+                    <p>Increase the size of the clock face, clock hands, and numbers in the clock game to fill out iOS screens and improve readability.</p>
+                    <p>Regenerate and replace the app touch icon and favicon with a dedicated children's learning toolbox design in the form of a full-bleed 3D claymation iOS app icon.</p>
+                </article>
+                <article>
+                    <strong>2026-06-13</strong>
+                    <p>Add Google Search Console verification meta tag to all HTML pages in the project.</p>
+                    <p>Design and integrate a high-quality 3D clay-style app icon and favicon for mobile Home Screen optimization.</p>
+                    <p>Rename application to 'Magic Learning Toolbox' and generalize all user-facing names, greetings, and storage keys for classmates' sharing.</p>
+                    <p>Remove the Bee Farm Math (进位加减法) game module.</p>
+                    <p>Add local split-screen 2-player Wizard Duel mode for Maths Magic (Make 10/20/24).</p>
+                </article>
+            </div>
+        </section>
+    </div>
+
     <script src="game_config.js"></script>
-    <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            if (typeof APP_CONFIG === 'undefined') {
-                console.error('Config not found!');
-                return;
-            }
-
-            if (APP_CONFIG.modules) {
-                for (const [moduleId, isEnabled] of Object.entries(APP_CONFIG.modules)) {
-                    if (isEnabled === false) {
-                        const el = document.querySelector(`[data-module="${moduleId}"]`);
-                        if (el) el.style.display = 'none';
-                    }
-                }
-            }
-        });
-    </script>
+    <script src="shared/shell.js"></script>
+    <script src="home.js"></script>
 </body>
-
 </html>

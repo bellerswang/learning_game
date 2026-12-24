@@ -1,159 +1,74 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-GB">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#f7f3ea">
   <link rel="manifest" href="../../site.webmanifest">
   <link rel="icon" href="../../favicon.png">
   <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
-  <title>Shape Detective</title>
-  <style>
-    :root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#243449;background:#f5f8fc}
-    *{box-sizing:border-box}body{margin:0;min-height:100vh;min-height:100dvh;background:radial-gradient(circle at 10% 0%,#dff6f0,transparent 32rem),radial-gradient(circle at 95% 10%,#e5e9ff,transparent 30rem),#f5f8fc}
-    button,a{font:inherit}button{cursor:pointer}button:focus-visible,a:focus-visible{outline:3px solid #254fb3;outline-offset:3px}
-    .shell{max-width:960px;margin:auto;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
-    header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
-    .home{color:#344a64;text-decoration:none;font-weight:750;background:#fff;border:1px solid #dbe4ee;border-radius:16px;padding:11px 15px;white-space:nowrap}
-    .brand{font-weight:850;font-size:clamp(1.2rem,4vw,1.6rem);letter-spacing:-.03em;text-align:right}
-    h1,h2,p{margin:0}h1{font-size:clamp(2rem,6vw,3.4rem);letter-spacing:-.045em;line-height:1.08}h2{font-size:1.45rem;letter-spacing:-.025em}
-    .eyebrow{font-size:.82rem;font-weight:850;letter-spacing:.12em;text-transform:uppercase;color:#416b80;margin-bottom:9px}
-    .sub{color:#5a6d80;line-height:1.5;margin-top:12px;max-width:42rem}
-    .panel{background:#fff;border:1px solid #e0e8f1;border-radius:28px;box-shadow:0 14px 38px #2b486014;padding:clamp(18px,4vw,32px)}
-    [hidden]{display:none!important}.menu-head{margin:14px 0 25px}.mode-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-    .mode{border:2px solid #e1e8f0;border-radius:22px;background:#fff;text-align:left;padding:22px;min-height:220px;display:flex;flex-direction:column;gap:12px;transition:transform .15s,border-color .15s,box-shadow .15s}
-    .mode:hover{transform:translateY(-3px);border-color:#88c9b9;box-shadow:0 10px 22px #2b486014}.mode:active{transform:scale(.985)}.mode strong{font-size:1.22rem}.mode span:last-child{color:#5b6e81;line-height:1.4}
-    .mode-icon{font-size:2.5rem;background:#eaf8f2;border-radius:18px;width:66px;height:66px;display:grid;place-items:center}
-    .set-title{font-weight:800;margin:0 0 10px}.set-picker{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:24px}.set-picker button{background:#f4f7fb;color:#344a64;border:2px solid #dce6ef;border-radius:14px;padding:11px 16px;min-height:48px;font-weight:750}.set-picker button[aria-pressed="true"]{border-color:#28856f;background:#e5f7ef;color:#176a54}
-    .note{margin-top:18px;color:#657789;font-size:.94rem}
-    .game-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}.quiet{background:#fff;border:1px solid #dbe4ee;border-radius:13px;padding:10px 14px;color:#344a64;font-weight:700}
-    .progress{height:9px;border-radius:99px;background:#e6edf4;overflow:hidden;margin:0 0 22px}.progress>div{height:100%;background:#49b69b;border-radius:99px;transition:width .25s}
-    .question-area{text-align:center}.question-area h1{font-size:clamp(1.65rem,5.8vw,3rem)}.question-row{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
-    .speak{border:0;background:#e8f1ff;color:#2453a6;border-radius:50%;width:50px;height:50px;font-size:1.45rem;flex:none}.speak:hover{background:#d7e8ff}
-    .example{min-height:176px;display:grid;place-items:center;margin:18px auto 4px}.example svg{height:148px;width:148px;max-width:100%}
-    .answers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:24px}.answers.two{grid-template-columns:repeat(2,minmax(0,1fr));max-width:570px;margin-left:auto;margin-right:auto}
-    .answer{border:2px solid #dfe8f1;background:#fff;border-radius:22px;min-height:154px;padding:15px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#273c53;font-size:clamp(1.05rem,3.6vw,1.35rem);font-weight:800;box-shadow:0 5px 0 #dfe8f1;transition:transform .15s,border-color .15s,background .15s}
-    .answer svg{width:95px;height:95px}.answer img{width:110px;height:110px;max-width:100%;object-fit:cover;border-radius:14px}.answer.photo{padding:8px;min-height:140px}.answer:hover:not(:disabled){border-color:#52af9a;transform:translateY(-3px)}.answer:active:not(:disabled){transform:translateY(2px);box-shadow:0 2px 0 #dfe8f1}.answer:disabled{cursor:default}
-    .answer.correct{border-color:#23a67e;background:#e8f9f1;box-shadow:0 5px 0 #a5ddcb}.answer.wrong{border-color:#e78283;background:#fff0ef;box-shadow:0 5px 0 #f3c4c1}.answer.hint{border-color:#49a983;box-shadow:0 0 0 4px #bfe8d3}
-    .feedback{min-height:55px;text-align:center;margin-top:20px;font-size:1.08rem;line-height:1.45;font-weight:650}.feedback.success{color:#137751}.feedback.try{color:#a74442}
-    .next{display:block;margin:8px auto 0;background:#244d86;color:#fff;border:0;border-radius:16px;padding:14px 28px;min-width:170px;font-weight:800;font-size:1.06rem}
-    .summary{text-align:center}.summary h1{margin:10px 0}.summary .sub{margin:0 auto 18px}.summary-list{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;max-width:490px;margin:18px auto 24px;text-align:left}.summary-item{padding:13px;border-radius:14px;background:#f1f6fa;font-weight:750}.summary-item small{display:block;color:#5c7182;font-weight:500;margin-top:3px}
-    .actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}.actions button{background:#244d86;color:#fff;border:0;border-radius:14px;padding:13px 18px;font-weight:750}.actions button.secondary{background:#e9f0f6;color:#29435c}
-    @media(max-width:650px){.mode-grid{grid-template-columns:1fr}.mode{min-height:0;display:grid;grid-template-columns:62px 1fr;gap:2px 15px;align-items:center;padding:16px}.mode-icon{grid-row:span 2;width:58px;height:58px;font-size:2rem}.mode span:last-child{font-size:.92rem}.answers{gap:9px}.answer{min-height:130px;padding:9px;border-radius:17px}.answer svg{width:70px;height:70px}.answer img{width:85px;height:85px}.panel{border-radius:22px}.example{min-height:140px}.example svg{height:125px;width:125px}}
-    @media(max-width:390px){.answers{gap:6px}.answer{font-size:1rem;min-height:115px}.answer svg{height:61px;width:61px}.answer img{height:70px;width:70px}.brand{font-size:1.05rem}}
-    @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
-  </style>
+  <title>Shape Detective · Year 3 Geometry</title>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../shared/tokens.css">
+  <link rel="stylesheet" href="../../shared/shell.css">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="shell">
-    <header><a class="home" href="../../index.html">🏠 Games</a><div class="brand">🔎 Shape Detective</div></header>
-    <main>
-      <section id="menu" class="panel">
-        <div class="menu-head"><p class="eyebrow">Look · Listen · Match</p><h1>Shapes are everywhere!</h1><p class="sub">Look at real-life objects and learn their shape names. Flat shapes and 3D solids appear together in every round.</p></div>
-        <div class="mode-grid">
-          <button class="mode" data-mode="world"><span class="mode-icon">🌎</span><strong>Spot it in real life</strong><span>See a shape word. Choose the matching everyday object from pictures.</span></button>
-          <button class="mode" data-mode="find"><span class="mode-icon">🔍</span><strong>Find the shape</strong><span>Hear a shape word. Tap the matching clear shape drawing.</span></button>
-          <button class="mode" data-mode="name"><span class="mode-icon">🔤</span><strong>Match the word</strong><span>Look at a shape. Choose its English name.</span></button>
-        </div><p class="note">14 shape names · 78 everyday-object pictures · 8 different shapes in each round · no timer.</p>
-      </section>
-      <section id="game" hidden>
-        <div class="game-head"><span id="step-label" class="eyebrow" style="margin:0"></span><button id="change-mode" class="quiet">Change game</button></div>
-        <div class="progress" role="progressbar" aria-label="Round progress" aria-valuemin="0" aria-valuemax="8"><div id="progress-fill"></div></div>
-        <div class="panel"><div class="question-area"><p id="mode-label" class="eyebrow"></p><div class="question-row"><h1 id="question"></h1><button id="speak" class="speak" type="button" aria-label="Hear the question" title="Hear the question">🔊</button></div><div id="example" class="example" hidden></div></div>
-          <div id="answers" class="answers"></div><div id="feedback" class="feedback" role="status" aria-live="polite"></div><button id="next" class="next" hidden>Next →</button>
+  <header class="shell-bar">
+    <button class="shell-back" id="shell-back" type="button">← 返回</button>
+    <h1 class="shell-title" id="shell-title">Shape Detective</h1>
+    <span class="shell-progress" id="shell-progress">Year 3</span>
+  </header>
+
+  <main class="shell-main">
+    <section id="menu" class="panel">
+      <p class="eyebrow">Year 3 Geometry · 几何</p>
+      <h2>Angles, lines, and shapes</h2>
+      <p class="lead">Spot right, acute and obtuse angles, horizontal and vertical lines, and parallel or perpendicular lines. Shape names are still here too.</p>
+      <div class="mode-grid">
+        <button class="mode" data-mode="angles" type="button"><strong>Angles 角</strong><span>Right 直角, acute 锐角, obtuse 钝角</span></button>
+        <button class="mode" data-mode="lines" type="button"><strong>Lines 线</strong><span>Horizontal 水平 and vertical 垂直</span></button>
+        <button class="mode" data-mode="pairs" type="button"><strong>Parallel & perpendicular</strong><span>平行线 and 垂直线</span></button>
+        <button class="mode" data-mode="world" type="button"><strong>Spot it in real life</strong><span>Match a shape word to a photo.</span></button>
+        <button class="mode" data-mode="find" type="button"><strong>Find the shape</strong><span>Hear a shape word and tap the drawing.</span></button>
+        <button class="mode" data-mode="name" type="button"><strong>Match the word</strong><span>Look at a shape and choose its name.</span></button>
+      </div>
+    </section>
+
+    <section id="game" hidden>
+      <div class="game-head">
+        <span id="step-label"></span>
+        <button id="change-mode" class="quiet" type="button">Change game</button>
+      </div>
+      <div class="progress" role="progressbar" aria-label="Round progress" aria-valuemin="0" aria-valuemax="8"><div id="progress-fill"></div></div>
+      <div class="panel">
+        <p id="mode-label" class="eyebrow"></p>
+        <div class="question-row">
+          <h2 id="question"></h2>
+          <button id="speak" class="speak" type="button" aria-label="Hear the question">🔊</button>
         </div>
-      </section>
-      <section id="summary" class="panel summary" hidden><p class="eyebrow">Case closed!</p><h1>Great detective work! ✨</h1><p id="result" class="sub"></p><div id="summary-list" class="summary-list"></div><div class="actions"><button id="again">Play again</button><button id="choose" class="secondary">Choose another game</button></div></section>
-    </main>
-  </div>
-  <script>
-    'use strict';
-    const SHAPES = [
-      {id:'circle',name:'Circle',feature:'A circle is round. It has no straight sides or corners.',color:'#f2a45e'},
-      {id:'square',name:'Square',feature:'A square has 4 equal sides and 4 corners.',color:'#69bda6'},
-      {id:'triangle',name:'Triangle',feature:'A triangle has 3 straight sides and 3 corners.',color:'#a792e9'},
-      {id:'rectangle',name:'Rectangle',feature:'This rectangle has 2 long sides and 2 short sides.',color:'#77a9e9'},
-      {id:'oval',name:'Oval',feature:'This oval is curved and longer in one direction than the other.',color:'#e8a0c1'},
-      {id:'pentagon',name:'Pentagon',feature:'A pentagon has 5 straight sides and 5 corners.',color:'#f2b86d'},
-      {id:'hexagon',name:'Hexagon',feature:'A hexagon has 6 straight sides and 6 corners.',color:'#82c6b4'},
-      {id:'octagon',name:'Octagon',feature:'An octagon has 8 straight sides and 8 corners.',color:'#a69ae0'},
-      {id:'sphere',name:'Sphere',feature:'A sphere is a round 3D solid. It has no flat faces.',color:'#ed9b7d'},
-      {id:'cube',name:'Cube',feature:'A cube has 6 square faces, 12 edges and 8 vertices.',color:'#6dbdb2'},
-      {id:'cuboid',name:'Cuboid',feature:'This cuboid has rectangular faces. A cube is a special cuboid.',color:'#83a9e4'},
-      {id:'cone',name:'Cone',feature:'A cone has a circular flat face, a curved surface and one point.',color:'#edae75'},
-      {id:'cylinder',name:'Cylinder',feature:'A cylinder has 2 circular flat faces and a curved surface.',color:'#9baddd'},
-      {id:'pyramid',name:'Pyramid',feature:'This square-based pyramid has 1 square face and 4 triangular faces.',color:'#cea06e'}
-    ];
-    const ASSETS = {"circle":[{"name":"plate","src":"assets/circle-plate.webp"},{"name":"bicycle wheel","src":"assets/circle-bicycle-wheel.webp"},{"name":"wall clock","src":"assets/circle-wall-clock.webp"},{"name":"coin","src":"assets/circle-coin.webp"},{"name":"biscuit","src":"assets/circle-biscuit.webp"},{"name":"jam jar lid","src":"assets/circle-jam-jar-lid.webp"},{"name":"lemon slice","src":"assets/circle-lemon-slice.webp"},{"name":"saucer","src":"assets/circle-saucer.webp"}],"square":[{"name":"floor tile","src":"assets/square-floor-tile.webp"},{"name":"window","src":"assets/square-window.webp"},{"name":"sticky note","src":"assets/square-sticky-note.webp"},{"name":"blue cushion","src":"assets/square-blue-cushion.webp"},{"name":"ceramic tile","src":"assets/square-ceramic-tile.webp"},{"name":"gift box face","src":"assets/square-gift-box-face.webp"},{"name":"stone tile","src":"assets/square-stone-tile.webp"}],"triangle":[{"name":"warning sign","src":"assets/triangle-warning-sign.webp"},{"name":"set square","src":"assets/triangle-set-square.webp"},{"name":"pennant","src":"assets/triangle-pennant.webp"},{"name":"clothes hanger","src":"assets/triangle-clothes-hanger.webp"},{"name":"napkin","src":"assets/triangle-napkin.webp"},{"name":"sandwich","src":"assets/triangle-sandwich.webp"},{"name":"set square ruler","src":"assets/triangle-set-square-ruler.webp"}],"rectangle":[{"name":"door","src":"assets/rectangle-door.webp"},{"name":"book cover","src":"assets/rectangle-book-cover.webp"},{"name":"phone","src":"assets/rectangle-phone.webp"},{"name":"postcard","src":"assets/rectangle-postcard.webp"},{"name":"book","src":"assets/rectangle-book.webp"},{"name":"envelope","src":"assets/rectangle-envelope.webp"},{"name":"picture frame","src":"assets/rectangle-picture-frame.webp"},{"name":"soap","src":"assets/rectangle-soap.webp"},{"name":"tea towel","src":"assets/rectangle-tea-towel.webp"}],"oval":[{"name":"hand mirror","src":"assets/oval-hand-mirror.webp"},{"name":"rug","src":"assets/oval-rug.webp"},{"name":"bath mat","src":"assets/oval-bath-mat.webp"},{"name":"egg","src":"assets/oval-egg.webp"},{"name":"oval mirror","src":"assets/oval-oval-mirror.webp"},{"name":"pebble","src":"assets/oval-pebble.webp"},{"name":"soap dish","src":"assets/oval-soap-dish.webp"}],"pentagon":[{"name":"badge","src":"assets/pentagon-badge.webp"},{"name":"wooden tile","src":"assets/pentagon-wooden-tile.webp"},{"name":"fabric patch","src":"assets/pentagon-fabric-patch.webp"},{"name":"pentagon biscuit","src":"assets/pentagon-pentagon-biscuit.webp"},{"name":"wooden puzzle tile","src":"assets/pentagon-wooden-puzzle-tile.webp"},{"name":"wooden toy tile","src":"assets/pentagon-wooden-toy-tile.webp"}],"hexagon":[{"name":"honeycomb cell","src":"assets/hexagon-honeycomb-cell.webp"},{"name":"metal nut","src":"assets/hexagon-metal-nut.webp"},{"name":"hexagonal pencil pot","src":"assets/hexagon-hexagonal-pencil-pot.webp"},{"name":"marble tile","src":"assets/hexagon-marble-tile.webp"},{"name":"paving stone","src":"assets/hexagon-paving-stone.webp"},{"name":"pencil sharpener","src":"assets/hexagon-pencil-sharpener.webp"},{"name":"wooden hexagon coaster","src":"assets/hexagon-wooden-hexagon-coaster.webp"}],"octagon":[{"name":"stop sign","src":"assets/octagon-stop-sign.webp"},{"name":"tabletop","src":"assets/octagon-tabletop.webp"},{"name":"biscuit","src":"assets/octagon-biscuit.webp"},{"name":"hand mirror","src":"assets/octagon-hand-mirror.webp"},{"name":"octagonal clock","src":"assets/octagon-octagonal-clock.webp"},{"name":"red coaster","src":"assets/octagon-red-coaster.webp"},{"name":"toy block","src":"assets/octagon-toy-block.webp"},{"name":"wooden coaster","src":"assets/octagon-wooden-coaster.webp"}],"sphere":[{"name":"football","src":"assets/sphere-football.webp"},{"name":"orange","src":"assets/sphere-orange.webp"},{"name":"marble","src":"assets/sphere-marble.webp"},{"name":"globe","src":"assets/sphere-globe.webp"},{"name":"beach ball","src":"assets/sphere-beach-ball.webp"},{"name":"blue marble","src":"assets/sphere-blue-marble.webp"},{"name":"plum","src":"assets/sphere-plum.webp"},{"name":"tennis ball","src":"assets/sphere-tennis-ball.webp"}],"cube":[{"name":"gift box","src":"assets/cube-gift-box.webp"},{"name":"wooden block","src":"assets/cube-wooden-block.webp"}],"cuboid":[{"name":"cereal box","src":"assets/cuboid-cereal-box.webp"},{"name":"shoe box","src":"assets/cuboid-shoe-box.webp"}],"cone":[{"name":"traffic cone","src":"assets/cone-traffic-cone.webp"},{"name":"party hat","src":"assets/cone-party-hat.webp"},{"name":"party hat","src":"assets/cone-party-hat-new.webp"}],"cylinder":[{"name":"tin can","src":"assets/cylinder-tin-can.webp"},{"name":"battery","src":"assets/cylinder-battery.webp"}],"pyramid":[{"name":"stone pyramid","src":"assets/pyramid-stone-pyramid.webp"},{"name":"paperweight","src":"assets/pyramid-paperweight.webp"}]};
-    const $ = id => document.getElementById(id);
-    const byId = Object.fromEntries(SHAPES.map(shape => [shape.id,shape]));
-    let mode='world', deck=[], step=0, firstTry={}, attempts=0, locked=false;
-    const lastAsset = {};
-    function pool(){return SHAPES}
-    function pickAsset(id){const images=ASSETS[id];const available=images.filter(item=>item.src!==lastAsset[id]);const asset=shuffle(available.length?available:images)[0];lastAsset[id]=asset.src;return asset}
-    function shuffle(items){const a=[...items];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-    function shapeSVG(id){
-      const shape=byId[id], common=`fill="${shape.color}" stroke="#263e56" stroke-width="4" stroke-linejoin="round"`;
-      const path={
-        circle:`<circle cx="60" cy="60" r="40" ${common}/>`,square:`<rect x="22" y="22" width="76" height="76" rx="3" ${common}/>`,
-        triangle:`<path d="M60 17 L104 96 H16 Z" ${common}/>`,rectangle:`<rect x="15" y="31" width="90" height="58" rx="3" ${common}/>`,
-        oval:`<ellipse cx="60" cy="60" rx="44" ry="29" ${common}/>`,pentagon:`<path d="M60 15 L105 48 L88 101 H32 L15 48 Z" ${common}/>`,
-        hexagon:`<path d="M38 17 H82 L106 60 L82 103 H38 L14 60 Z" ${common}/>`,
-        octagon:`<path d="M39 14 H81 L106 39 V81 L81 106 H39 L14 81 V39 Z" ${common}/>`,
-        sphere:`<circle cx="60" cy="60" r="42" ${common}/><ellipse cx="46" cy="41" rx="14" ry="9" fill="#fff" opacity=".4"/>`,
-        cube:`<path d="M60 13 L101 36 V83 L60 106 L19 83 V36 Z" ${common}/><path d="M19 36 L60 59 L101 36 M60 59 V106" fill="none" stroke="#263e56" stroke-width="4"/>`,
-        cuboid:`<path d="M12 39 L39 19 H105 V82 L78 103 H12 Z" ${common}/><path d="M12 39 H78 L105 19 M78 39 V103" fill="none" stroke="#263e56" stroke-width="4"/>`,
-        cone:`<path d="M60 13 L101 92 Q60 113 19 92 Z" ${common}/><path d="M19 92 Q60 72 101 92" fill="none" stroke="#263e56" stroke-width="4"/>`,
-        cylinder:`<path d="M21 33 V87 Q60 109 99 87 V33" ${common}/><ellipse cx="60" cy="33" rx="39" ry="15" fill="#c4d4fa" stroke="#263e56" stroke-width="4"/><path d="M21 87 Q60 108 99 87" fill="none" stroke="#263e56" stroke-width="4"/>`,
-        pyramid:`<path d="M60 12 L110 88 L60 107 L10 88 Z" ${common}/><path d="M60 12 V107 M10 88 L60 107 L110 88" fill="none" stroke="#263e56" stroke-width="4"/>`
-      }[id];
-      return `<svg viewBox="0 0 120 120" aria-hidden="true">${path}</svg>`;
-    }
-    function speak(text){if(!('speechSynthesis' in window))return;window.speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(text);utterance.lang='en-GB';utterance.rate=.82;window.speechSynthesis.speak(utterance)}
-    function show(screen){for(const id of ['menu','game','summary'])$(id).hidden=id!==screen}
-    function clearTimer(){if('speechSynthesis' in window)window.speechSynthesis.cancel()}
-    function start(nextMode){clearTimer();mode=nextMode;deck=shuffle([...shuffle(SHAPES.slice(0,8)).slice(0,4),...shuffle(SHAPES.slice(8)).slice(0,4)]);step=0;firstTry={};show('game');renderQuestion()}
-    function optionsFor(target){const isSolid=SHAPES.indexOf(target)>=8;const others=shuffle(pool().filter(s=>s.id!==target.id&&(SHAPES.indexOf(s)>=8)===isSolid&&!(target.id==='rectangle'&&s.id==='square')&&!(target.id==='cuboid'&&s.id==='cube')));return shuffle([target,...others.slice(0,mode==='find'?1:2)])}
-    function renderQuestion(){
-      locked=false;attempts=0;const target=deck[step];$('step-label').textContent=`Question ${step+1} of ${deck.length}`;$('progress-fill').style.width=`${step/deck.length*100}%`;$('game').querySelector('.progress').setAttribute('aria-valuenow',String(step));
-      $('mode-label').textContent={find:'Find the shape',name:'Match the word',world:'Shapes around us'}[mode];
-      $('question').textContent=mode==='find'?`Find the ${target.name.toLowerCase()}`:mode==='name'?'What is this shape?':`Which picture shows ${/^[aeiou]/i.test(target.name)?'an':'a'} ${target.name.toLowerCase()}?`;
-      $('speak').setAttribute('aria-label',`Hear: ${$('question').textContent}`);
-      $('example').hidden=mode!=='name';$('example').innerHTML=mode==='name'?shapeSVG(target.id):'';
-      $('answers').classList.toggle('two',mode==='find');$('answers').innerHTML='';
-      for(const shape of optionsFor(target)){
-        const button=document.createElement('button');button.className='answer';button.type='button';button.dataset.id=shape.id;
-        if(mode==='find'){button.innerHTML=shapeSVG(shape.id);button.setAttribute('aria-label',shape.name)}
-        else if(mode==='world'){
-          const asset=pickAsset(shape.id);button.classList.add('photo');button.dataset.objectName=asset.name;
-          const img=document.createElement('img');img.src=asset.src+'?v=3';img.alt='';img.loading='eager';button.append(img);
-          button.setAttribute('aria-label',`Picture of ${asset.name}`);
-        }else button.textContent=shape.name;
-        button.addEventListener('click',()=>answer(shape.id,button));$('answers').append(button);
-      }
-      $('feedback').textContent='';$('feedback').className='feedback';$('next').hidden=true;
-    }
-    function answer(id,button){
-      if(locked)return;const target=deck[step];attempts++;
-      if(!(step in firstTry))firstTry[step]=id===target.id;
-      if(id!==target.id){
-        button.classList.add('wrong');button.disabled=true;$('feedback').className='feedback try';
-        $('feedback').textContent=attempts===1?'Have another look. You can do it!':`${target.name}: ${target.feature}`;
-        if(attempts>=2){const right=$('answers').querySelector(`[data-id="${target.id}"]`);right.classList.add('hint')}
-        return;
-      }
-      locked=true;button.classList.add('correct');for(const item of $('answers').children)item.disabled=true;
-      $('feedback').className='feedback success';$('feedback').textContent=mode==='world'?`${button.dataset.objectName} → ${target.name}. ${target.feature}`:target.feature;
-      $('next').textContent=step===deck.length-1?'See my shapes →':'Next →';$('next').hidden=false;speak(target.name);
-    }
-    function next(){clearTimer();if(!locked)return;step++;if(step===deck.length)finish();else renderQuestion()}
-    function finish(){show('summary');$('result').textContent=`You knew ${Object.values(firstTry).filter(Boolean).length} of ${deck.length} on the first try. Every shape you practised counts!`;
-      const list=$('summary-list');list.innerHTML='';for(const shape of deck){const index=deck.indexOf(shape);const el=document.createElement('div');el.className='summary-item';el.textContent=`${shape.name} ${firstTry[index]?'✓':'↗'}`;const small=document.createElement('small');small.textContent=firstTry[index]?'Great first try':'Let’s practise again';el.append(small);list.append(el)}
-    }
-    document.querySelectorAll('[data-mode]').forEach(button=>button.addEventListener('click',()=>start(button.dataset.mode)));
-    $('speak').addEventListener('click',()=>speak($('question').textContent));$('next').addEventListener('click',next);
-    $('change-mode').addEventListener('click',()=>{clearTimer();show('menu')});$('again').addEventListener('click',()=>start(mode));$('choose').addEventListener('click',()=>{clearTimer();show('menu')});
-  </script>
+        <div id="example" class="example" hidden></div>
+        <div id="answers" class="answers"></div>
+        <p id="feedback" class="feedback" role="status" aria-live="polite"></p>
+        <button id="next" class="next" type="button" hidden>Next →</button>
+      </div>
+    </section>
+
+    <section id="summary" class="panel summary" hidden>
+      <p class="eyebrow">Case closed</p>
+      <h2>Great detective work!</h2>
+      <p id="result" class="lead"></p>
+      <div id="summary-list" class="summary-list"></div>
+      <div class="actions">
+        <button id="again" type="button">Play again</button>
+        <button id="choose" class="secondary" type="button">Choose another game</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="../../shared/shell.js"></script>
+  <script src="shape.js"></script>
 </body>
 </html>

@@ -16,7 +16,13 @@
         { id: 'opposites', name: 'Opposites', short: 'Opposites', icon: '⚖️', desc: 'Pair words with their exact opposite' },
         { id: 'clue', name: 'Word ↔ Clue', short: 'Clues', icon: '🔍', desc: 'Read a short English clue and find the word' },
         { id: 'gap', name: 'Sentence Lab', short: 'Sentences', icon: '📝', desc: 'Fill the missing word inside a real sentence' },
-        { id: 'picture', name: 'Picture Warm-up', short: 'Pictures', icon: '🖼️', desc: 'Classic 60-word photo match (all unlocked)' }
+        { id: 'picture', name: 'Picture Warm-up', short: 'Pictures', icon: '🖼️', desc: 'Classic 60-word photo match (all unlocked)' },
+        { id: 'memory', name: 'Memory Flip 翻牌配对', short: 'Flip', icon: '🃏', desc: 'Flip cards: 词↔图 or 词↔释义' }
+    ];
+
+    const FLIP_KINDS = [
+        { id: 'pic', name: '词↔图', note: 'Word ↔ Picture' },
+        { id: 'zh', name: '词↔释义', note: 'Word ↔ Meaning' }
     ];
 
     const DIFFICULTIES = {
@@ -29,7 +35,9 @@
     const el = {
         setup: $('setup-screen'), play: $('play-screen'),
         modeList: $('mode-list'),
+        flipRow: $('flip-row'), flipList: $('flip-list'),
         difficultyRow: $('difficulty-row'), difficultyList: $('difficulty-list'),
+        stickerLine: $('sticker-line'),
         topicSection: $('topic-section'), topicTitle: $('topic-title'), topicList: $('topic-list'),
         start: $('start-button'),
         rewardLine: $('reward-line'), rewardNote: $('reward-note'),
@@ -40,6 +48,7 @@
         hudMistakes: $('mistakes'), hudStreak: $('streak'),
         matchArea: $('match-area'), colLeft: $('col-left'), colRight: $('col-right'),
         picBoard: $('pic-board'),
+        flipBoard: $('flip-board'),
         gapArea: $('gap-area'), gapProgress: $('gap-progress'), gapSentence: $('gap-sentence'),
         gapChoices: $('gap-choices'), gapHint: $('gap-hint'), gapSpeak: $('gap-speak'),
         gapHintBtn: $('gap-hint-btn'),
@@ -64,6 +73,7 @@
     let difficulty = saved.lastDifficulty || 'challenge';
     let topic = saved.lastTopic || ALL_TOPICS;
     let picLevel = '1';
+    let flipKind = saved.lastFlipKind || 'pic';
     let state = null;
     let lastMissed = [];
 
@@ -76,7 +86,10 @@
             best: {},      // key -> ms
             lastMode: 'en_zh',
             lastDifficulty: 'challenge',
-            lastTopic: ALL_TOPICS
+            lastTopic: ALL_TOPICS,
+            lastFlipKind: 'pic',
+            flipRounds: { pic: 0, zh: 0 },
+            stickers: { pic: 0, zh: 0 }
         };
     }
 
@@ -105,7 +118,16 @@
             best: data.best && typeof data.best === 'object' ? data.best : {},
             lastMode: MODES.some(m => m.id === data.lastMode) ? data.lastMode : 'en_zh',
             lastDifficulty: DIFFICULTIES[data.lastDifficulty] ? data.lastDifficulty : 'challenge',
-            lastTopic: typeof data.lastTopic === 'string' ? data.lastTopic : ALL_TOPICS
+            lastTopic: typeof data.lastTopic === 'string' ? data.lastTopic : ALL_TOPICS,
+            lastFlipKind: data.lastFlipKind === 'zh' ? 'zh' : 'pic',
+            flipRounds: {
+                pic: Number.isInteger(data.flipRounds?.pic) ? data.flipRounds.pic : 0,
+                zh: Number.isInteger(data.flipRounds?.zh) ? data.flipRounds.zh : 0
+            },
+            stickers: {
+                pic: Number.isInteger(data.stickers?.pic) ? data.stickers.pic : 0,
+                zh: Number.isInteger(data.stickers?.zh) ? data.stickers.zh : 0
+            }
         };
     }
 
@@ -120,6 +142,7 @@
         saved.lastMode = mode;
         saved.lastDifficulty = difficulty;
         saved.lastTopic = topic;
+        saved.lastFlipKind = flipKind;
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(saved)); } catch (_) { /* ignore */ }
     }
 
@@ -266,6 +289,8 @@
         el.masteryLine.textContent = bank.length
             ? `Word bank: ${bank.length} words · Seen ${seenCount} · Mastered ${masteredCount}`
             : 'Loading word bank…';
+        const stickerTotal = (saved.stickers.pic || 0) + (saved.stickers.zh || 0);
+        el.stickerLine.textContent = `Memory Flip stickers: ${stickerTotal} · 词↔图 ${saved.flipRounds.pic}/3 · 词↔释义 ${saved.flipRounds.zh}/3`;
         syncShell();
 
         // Mode cards
@@ -281,7 +306,18 @@
 
         // Difficulty pills (for text modes)
         const isPic = mode === 'picture';
-        el.difficultyRow.hidden = isPic;
+        const isMemory = mode === 'memory';
+        el.flipRow.hidden = !isMemory;
+        el.flipList.replaceChildren(...FLIP_KINDS.map(kind => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'diff-pill';
+            btn.dataset.flip = kind.id;
+            btn.setAttribute('aria-pressed', String(flipKind === kind.id));
+            btn.innerHTML = `<strong>${kind.name}</strong><span>${kind.note}</span>`;
+            return btn;
+        }));
+        el.difficultyRow.hidden = isPic || (isMemory && flipKind === 'pic');
         el.difficultyList.replaceChildren(...Object.values(DIFFICULTIES).map(d => {
             const btn = document.createElement('button');
             btn.type = 'button';
@@ -293,8 +329,10 @@
         }));
 
         // Topic / Picture level cards
-        if (isPic) {
-            el.topicTitle.textContent = 'Choose a picture level (all unlocked)';
+        if (isPic || (isMemory && flipKind === 'pic')) {
+            el.topicTitle.textContent = isMemory
+                ? 'Choose a picture level for 词↔图'
+                : 'Choose a picture level (all unlocked)';
             const picItems = [
                 ...PIC_LEVELS.map(lv => ({ id: String(lv), icon: '🖼️', name: `Level ${lv}`, note: `${picWords.filter(w => w.level === lv).length} photos` })),
                 { id: MIXED_PIC, icon: '🔀', name: 'Mixed', note: 'All 60 photos' }
@@ -310,7 +348,9 @@
                 return btn;
             }));
             el.start.disabled = picWords.length < 2;
-            el.setupMessage.textContent = `Picture Warm-up · ${itemLabel(picLevel)} ready.`;
+            el.setupMessage.textContent = isMemory
+                ? `Memory Flip · 词↔图 · ${itemLabel(picLevel)} ready.`
+                : `Picture Warm-up · ${itemLabel(picLevel)} ready.`;
         } else {
             el.topicTitle.textContent = mode === 'opposites' ? 'Choose a topic (pulls extra pairs if needed)' : 'Choose a topic pack';
             const allCard = {
@@ -342,7 +382,9 @@
             const topicObj = topicMeta(topic);
             el.setupMessage.textContent = mode === 'gap'
                 ? `${modeObj.name} · ${topicObj.name} · ${cfg.gapCount} sentences (${cfg.gapChoices} choices).`
-                : `${modeObj.name} · ${topicObj.name} · ${mode === 'clue' ? cfg.cluePairs : cfg.pairs} pairs${cfg.decoys ? ` + ${cfg.decoys} decoys` : ''}.`;
+                : isMemory
+                    ? `Memory Flip · 词↔释义 · ${topicObj.name} · ${cfg.cluePairs} pairs.`
+                    : `${modeObj.name} · ${topicObj.name} · ${mode === 'clue' ? cfg.cluePairs : cfg.pairs} pairs${cfg.decoys ? ` + ${cfg.decoys} decoys` : ''}.`;
         }
     }
 
@@ -398,6 +440,10 @@
             startPictureRound();
             return;
         }
+        if (!isReview && mode === 'memory') {
+            startMemoryRound();
+            return;
+        }
         if (!isReview && mode === 'gap') {
             startGapRound(null);
             return;
@@ -449,6 +495,7 @@
         el.hudPairsLabel.textContent = progressLabel;
         el.matchArea.hidden = true;
         el.picBoard.hidden = true;
+        el.flipBoard.hidden = true;
         el.gapArea.hidden = true;
         el.focus.dataset.kind = 'none';
         el.focus.textContent = '';
@@ -986,18 +1033,169 @@
         }, WRONG_MS);
     }
 
+    function startMemoryRound() {
+        const cfg = DIFFICULTIES[difficulty];
+        let chosen;
+        if (flipKind === 'pic') {
+            const pool = picLevel === MIXED_PIC
+                ? shuffle(picWords)
+                : shuffle(picWords.filter(w => w.level === Number(picLevel)));
+            chosen = pool.slice(0, 6).map(item => ({
+                w: item.word, zh: item.chinese, pic: true
+            }));
+        } else {
+            const pool = wordsInTopic(topic);
+            chosen = smartPick(pool, Math.min(cfg.cluePairs, pool.length)).map(item => ({
+                w: item.w, zh: item.zh, pic: false, word: item
+            }));
+            chosen.forEach(item => recordSeen(item.w));
+            save();
+        }
+
+        const label = flipKind === 'pic'
+            ? `Memory · 词↔图 · ${itemLabel(picLevel)}`
+            : `Memory · 词↔释义 · ${topicMeta(topic).name}`;
+        state = makeBaseState('memory', chosen.length, label, false);
+        state.cards = shuffle(chosen.flatMap((pair, idx) => [
+            { cardId: `w${idx}`, pairKey: pair.w, kind: 'word', pair },
+            { cardId: `m${idx}`, pairKey: pair.w, kind: flipKind === 'pic' ? 'picture' : 'meaning', pair }
+        ]));
+        state.byId = new Map(state.cards.map(c => [c.cardId, c]));
+        state.firstId = null;
+
+        setPlayChrome(label, flipKind === 'pic' ? '🃏 词↔图' : '🃏 词↔释义', 'Pairs');
+        el.flipBoard.hidden = false;
+        el.flipBoard.replaceChildren(...state.cards.map(flipCardEl));
+        el.message.textContent = 'Flip two cards to find a matching pair.';
+        showScreen('play');
+        updateHud();
+        startTimer();
+    }
+
+    function flipCardEl(card) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'flip-card';
+        btn.dataset.cardId = card.cardId;
+        btn.setAttribute('aria-label', 'Hidden card');
+        const inner = document.createElement('span');
+        inner.className = 'flip-inner';
+        const back = document.createElement('span');
+        back.className = 'flip-face flip-back';
+        back.textContent = '✦';
+        const front = document.createElement('span');
+        front.className = 'flip-face flip-front';
+        if (card.kind === 'picture') {
+            const img = document.createElement('img');
+            img.src = `img/${card.pair.w}.jpg`;
+            img.alt = '';
+            img.draggable = false;
+            front.appendChild(img);
+        } else {
+            const text = document.createElement('span');
+            text.className = 'flip-word';
+            text.textContent = card.kind === 'word' ? card.pair.w : card.pair.zh;
+            front.appendChild(text);
+        }
+        inner.append(back, front);
+        btn.appendChild(inner);
+        return btn;
+    }
+
+    function updateFlipCard(card) {
+        const btn = el.flipBoard.querySelector(`[data-card-id="${card.cardId}"]`);
+        if (!btn) return;
+        btn.classList.toggle('is-face-up', Boolean(card.faceUp || card.matched));
+        btn.classList.toggle('is-matched', Boolean(card.matched));
+        btn.disabled = Boolean(card.matched);
+        btn.setAttribute('aria-label', card.matched || card.faceUp
+            ? (card.kind === 'picture' ? 'Picture card' : card.kind === 'word' ? card.pair.w : card.pair.zh)
+            : 'Hidden card');
+    }
+
+    function handleFlipCard(cardId) {
+        if (!state || state.kind !== 'memory' || state.locked || state.finished) return;
+        const card = state.byId.get(cardId);
+        if (!card || card.faceUp || card.matched) return;
+        card.faceUp = true;
+        updateFlipCard(card);
+        if (card.kind === 'word') speak(card.pair.w);
+
+        if (!state.firstId) {
+            state.firstId = cardId;
+            el.message.textContent = 'Now flip its match.';
+            return;
+        }
+
+        const first = state.byId.get(state.firstId);
+        state.firstId = null;
+        state.locked = true;
+        if (first.pairKey === card.pairKey && first.cardId !== card.cardId) {
+            first.matched = true;
+            card.matched = true;
+            state.done += 1;
+            state.streak += 1;
+            state.bestStreak = Math.max(state.bestStreak, state.streak);
+            if (first.pair.word) recordOutcome(first.pair.w, false);
+            save();
+            updateFlipCard(first);
+            updateFlipCard(card);
+            updateHud();
+            el.message.textContent = `Matched! ${first.pair.w}`;
+            speak(first.pair.w);
+            if (state.done === state.total) {
+                window.setTimeout(finishRound, 480);
+                return;
+            }
+            const ref = state;
+            window.setTimeout(() => { if (state === ref) state.locked = false; }, 220);
+            return;
+        }
+
+        state.mistakes += 1;
+        state.streak = 0;
+        const w = first.kind === 'word' ? first.pair.w : card.pair.w;
+        state.wrongByWord.set(w, (state.wrongByWord.get(w) || 0) + 1);
+        if (bankByWord.has(w)) recordOutcome(w, true);
+        else saved.wrong[w] = (saved.wrong[w] || 0) + 1;
+        save();
+        updateHud();
+        el.message.textContent = 'Not a pair yet. Remember these cards!';
+        const ref = state;
+        window.setTimeout(() => {
+            if (state !== ref) return;
+            first.faceUp = false;
+            card.faceUp = false;
+            updateFlipCard(first);
+            updateFlipCard(card);
+            state.locked = false;
+        }, 850);
+    }
+
     function finishRound() {
         state.finished = true;
         stopTimer();
         const elapsed = Date.now() - state.startedAt;
         const starsEarned = state.mistakes === 0 ? 3 : state.mistakes <= 2 ? 2 : 1;
+        let stickerNote = '';
+        if (state.kind === 'memory') {
+            const kind = flipKind;
+            saved.flipRounds[kind] = (saved.flipRounds[kind] || 0) + 1;
+            if (saved.flipRounds[kind] >= 3) {
+                saved.flipRounds[kind] = 0;
+                saved.stickers[kind] = (saved.stickers[kind] || 0) + 1;
+                stickerNote = ` · New ${kind === 'pic' ? '词↔图' : '词↔释义'} sticker!`;
+            }
+        }
 
         const key = dayKey();
         saved.days[key] = (saved.days[key] || 0) + 1;
         saved.stars += starsEarned;
         syncShell();
 
-        const bestKey = state.kind === 'picture' ? `pic:${picLevel}` : `${state.kind}:${topic}:${difficulty}`;
+        const bestKey = state.kind === 'picture' ? `pic:${picLevel}`
+            : state.kind === 'memory' ? `memory:${flipKind}:${flipKind === 'pic' ? picLevel : topic}`
+            : `${state.kind}:${topic}:${difficulty}`;
         const previous = !state.isReview ? saved.best[bestKey] : null;
         const isRecord = !state.isReview && (!previous || elapsed < previous);
         if (isRecord) saved.best[bestKey] = elapsed;
@@ -1022,7 +1220,7 @@
             (previous && isRecord ? ` Beat ${formatTime(previous)}!` : '');
         el.resultReward.textContent =
             `+${starsEarned} ${starsEarned === 1 ? 'star' : 'stars'} · Total ⭐ ${saved.stars}` +
-            (badges ? ` · 🏅 ${badges}` : '');
+            (badges ? ` · 🏅 ${badges}` : '') + stickerNote;
 
         el.reviewBtn.hidden = lastMissed.length === 0;
         if (lastMissed.length > 0) {
@@ -1122,6 +1320,13 @@
         save();
         renderSetup();
     });
+    el.flipList.addEventListener('click', e => {
+        const btn = e.target.closest('[data-flip]');
+        if (!btn) return;
+        flipKind = btn.dataset.flip;
+        save();
+        renderSetup();
+    });
     el.topicList.addEventListener('click', e => {
         const tBtn = e.target.closest('[data-topic]');
         if (tBtn) {
@@ -1147,6 +1352,10 @@
     el.picBoard.addEventListener('click', e => {
         const btn = e.target.closest('[data-card-id]');
         if (btn) handlePicCard(btn.dataset.cardId);
+    });
+    el.flipBoard.addEventListener('click', e => {
+        const btn = e.target.closest('[data-card-id]');
+        if (btn) handleFlipCard(btn.dataset.cardId);
     });
     el.gapChoices.addEventListener('click', e => {
         const btn = e.target.closest('[data-word]');
@@ -1212,6 +1421,8 @@
         if (topic !== ALL_TOPICS && !topics.some(t => t.id === topic)) {
             topic = ALL_TOPICS;
         }
+        if (!saved.flipRounds) saved.flipRounds = { pic: 0, zh: 0 };
+        if (!saved.stickers) saved.stickers = { pic: 0, zh: 0 };
         renderSetup();
         if (window.LearningShell) {
             window.LearningShell.init({

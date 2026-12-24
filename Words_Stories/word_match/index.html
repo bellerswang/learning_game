@@ -13,7 +13,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../../shared/tokens.css">
     <link rel="stylesheet" href="../../shared/shell.css">
-    <link rel="stylesheet" href="word-match.css?v=4">
+    <link rel="stylesheet" href="word-match.css?v=5">
 </head>
 <body>
     <header class="shell-bar">
@@ -25,14 +25,20 @@
     <main class="app-shell shell-main">
         <section class="setup-screen" id="setup-screen" aria-labelledby="setup-title">
             <div class="intro">
-                <p class="eyebrow">320+ words · 10 topics · 5 modes</p>
+                <p class="eyebrow">320+ words · 10 topics · 6 modes</p>
                 <h2 id="setup-title">Read, match,<br><span>and level up your words.</span></h2>
-                <p class="lead">Build vocabulary with opposites, English clues, sentence puzzles and extra decoys — plus a classic photo warm-up. No mistakes spoiled on your first try, and 0 mistakes earns 3 stars.</p>
+                <p class="lead">Build vocabulary with opposites, English clues, sentence puzzles, photo warm-up and Memory Flip 翻牌配对. Look up any word in Magic Dictionary. No mistakes spoiled on your first try, and 0 mistakes earns 3 stars.</p>
+                <a class="dict-link" href="../Learning_dict/index.html">Open Magic Dictionary →</a>
             </div>
 
             <div class="setup-panel">
                 <h2 class="panel-title">1. Pick a mode</h2>
                 <div class="mode-list" id="mode-list" role="group" aria-label="Game mode"></div>
+
+                <div class="flip-row" id="flip-row" hidden>
+                    <h2 class="panel-title panel-title--sub">Flip pairs</h2>
+                    <div class="diff-list" id="flip-list" role="group" aria-label="Memory Flip pairs"></div>
+                </div>
 
                 <div class="difficulty-row" id="difficulty-row">
                     <h2 class="panel-title panel-title--sub">2. Difficulty</h2>
@@ -52,6 +58,7 @@
                     <p class="reward-line" id="reward-line">⭐ 0 stars</p>
                     <p class="reward-note" id="reward-note">Finish a round with 0 mistakes to earn 3 stars!</p>
                     <p class="mastery-line" id="mastery-line">Loading word bank…</p>
+                    <p class="sticker-line" id="sticker-line">Memory Flip stickers: 0</p>
                 </div>
                 <p class="setup-message" id="setup-message" role="status" aria-live="polite">Loading words…</p>
             </div>
@@ -81,6 +88,7 @@
             </div>
 
             <div class="board" id="pic-board" role="group" aria-label="Word and picture cards" hidden></div>
+            <div class="flip-board" id="flip-board" role="group" aria-label="Memory Flip cards" hidden></div>
 
             <div class="gap-area" id="gap-area" hidden>
                 <p class="gap-progress" id="gap-progress">Sentence 1 of 10</p>
@@ -144,6 +152,6 @@
     </div>
 
     <script src="../../shared/shell.js"></script>
-    <script src="word-match.js?v=4"></script>
+    <script src="word-match.js?v=5"></script>
 </body>
 </html>

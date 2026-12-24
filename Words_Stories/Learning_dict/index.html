@@ -1,92 +1,77 @@
 <!DOCTYPE html>
-<html lang="en">
-
+<html lang="en-GB">
 <head>
-
     <meta charset="UTF-8">
-    <meta name="google-site-verification" content="bpec6YRoSQnASJe_JJ99l46gR6VpI1HyRpT2P7X1nfU" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <link rel="manifest" href="../../site.webmanifest">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <title>Magic Learning Dictionary</title>
+    <meta name="theme-color" content="#f7f3ea">
+    <link rel="manifest" href="../../site.webmanifest">
+    <title>Magic Dictionary · Magic Learning Toolbox</title>
     <link rel="icon" type="image/png" href="../../favicon.png">
     <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@400;700&family=Fredoka:wght@400;600&display=swap"
-        rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../../shared/tokens.css">
+    <link rel="stylesheet" href="../../shared/shell.css">
     <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
-    <div class="container">
-        <header>
-            <a href="../../index.html" class="home-btn" title="Back to Toolbox">🏠 Home</a>
-            <h1>Magic Dictionary ✨</h1>
-            <p>Type a word to discover its magic!</p>
-        </header>
+    <header class="shell-bar">
+        <button class="shell-back" id="shell-back" type="button">← 返回</button>
+        <h1 class="shell-title" id="shell-title">Magic Dictionary</h1>
+        <span class="shell-progress" id="shell-progress">320 words</span>
+    </header>
 
-        <div class="search-box">
-            <input type="text" id="searchInput" placeholder="Type a word here... (e.g., Apple, Cat)" autocomplete="off">
-            <button id="micBtn" title="Speak magic word">🎤</button>
-            <button id="searchBtn">Go!</button>
-        </div>
+    <main class="shell-main dict-main">
+        <p class="lead">Look up a word from the built-in 320-word list. No online key is needed.</p>
 
-        <div id="resultContainer" class="hidden">
-            <div class="word-card">
-                <div class="word-header">
-                    <h2 id="displayWord">Word</h2>
-                    <button class="speak-btn" id="speakEnglish" title="Listen in English">🔊</button>
+        <form class="search-box" id="search-form">
+            <label class="sr-only" for="searchInput">Word</label>
+            <input type="search" id="searchInput" placeholder="Type a word, e.g. curious" autocomplete="off">
+            <button id="micBtn" type="button" title="Speak a word">🎤</button>
+            <button id="searchBtn" type="submit">Look up</button>
+        </form>
+        <div class="suggest-row" id="suggest-row" hidden></div>
+
+        <section id="resultContainer" class="result-card" hidden>
+            <div class="word-header">
+                <h2 id="displayWord">Word</h2>
+                <button class="speak-btn" id="speakEnglish" type="button" title="Listen in English">🔊</button>
+            </div>
+            <p class="pos-line" id="posLine"></p>
+            <p class="meaning" id="englishMeaning"></p>
+            <div class="chinese-section">
+                <div>
+                    <h3 id="chineseMeaning">中文</h3>
+                    <button class="speak-btn" id="speakChinese" type="button" title="Listen in Chinese">🔊</button>
                 </div>
-                <p class="meaning" id="englishMeaning">English meaning goes here.</p>
-
-                <div class="chinese-section">
-                    <div class="chinese-text-group">
-                        <h3 id="chineseMeaning">中文</h3>
-                        <button class="speak-btn" id="speakChinese" title="Listen in Chinese">🔊</button>
-                    </div>
-                    <button id="showCharBtn" class="action-btn">Show Big Character</button>
-                </div>
+                <button id="showCharBtn" class="action-btn" type="button">Show big characters</button>
             </div>
-
-            <div class="explanation-card">
-                <h3>Did you know?</h3>
-                <p id="simpleExplanation">Explanation goes here.</p>
+            <p class="example" id="exampleLine"></p>
+            <div class="rel-block">
+                <p><strong>Synonyms 近义词</strong> <span id="synLine">—</span></p>
+                <p><strong>Antonyms 反义词</strong> <span id="antLine">—</span></p>
             </div>
+            <img id="wordImage" alt="" hidden>
+        </section>
 
-            <div class="image-card">
-                <img id="wordImage" src="" alt="Word illustration">
-            </div>
-        </div>
+        <p id="noResult" class="empty-note" hidden>That word is not in the 320-word list yet. Try “curious”, “whisper”, or “dictionary”.</p>
 
-        <div id="noResult" class="hidden">
-            <p>Oops! I don't know that word yet. Try "Apple", "Cat", or "Rainbow"!</p>
-        </div>
+        <section class="sticker-section">
+            <h2>Word collection</h2>
+            <div id="stickerGrid" class="sticker-grid"></div>
+            <button id="clearStickers" class="action-btn" type="button">Clear collection</button>
+        </section>
+    </main>
 
-        <div class="sticker-section">
-            <h2>🎒 Magic Word Collection</h2>
-            <div id="stickerGrid" class="sticker-grid">
-                <!-- Stickers go here -->
-            </div>
-            <button id="clearStickers" class="action-btn" style="background-color: #ff8a65; margin-top: 20px;">Start
-                Over</button>
-        </div>
-    </div>
-
-    <!-- Modal for Large Chinese Character -->
-    <div id="charModal" class="modal hidden">
+    <div id="charModal" class="modal" hidden>
         <div class="modal-content">
-            <span class="close-btn">&times;</span>
+            <button class="close-btn" id="char-close" type="button">Close</button>
             <div id="largeCharDisplay">字</div>
         </div>
     </div>
 
-    <script src="data.js"></script>
+    <script src="../../shared/shell.js"></script>
     <script src="script.js"></script>
-
-    <div id="settingsBtn" title="Settings">⚙️</div>
 </body>
-
 </html>

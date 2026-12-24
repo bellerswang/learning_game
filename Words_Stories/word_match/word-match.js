@@ -266,6 +266,7 @@
         el.masteryLine.textContent = bank.length
             ? `Word bank: ${bank.length} words · Seen ${seenCount} · Mastered ${masteredCount}`
             : 'Loading word bank…';
+        syncShell();
 
         // Mode cards
         el.modeList.replaceChildren(...MODES.map(m => {
@@ -372,10 +373,19 @@
         el.hudStreak.textContent = state.streak > 1 ? `🔥 ${state.streak}` : String(state.streak);
     }
 
+    function syncShell() {
+        if (!window.LearningShell) return;
+        const playing = !el.play.hidden;
+        window.LearningShell.setPlaying(playing);
+        window.LearningShell.setTitle(playing && state ? 'Word Match' : 'Word Match');
+        window.LearningShell.setProgress(`⭐ ${saved.stars}`);
+    }
+
     function showScreen(screen) {
         el.setup.hidden = screen !== 'setup';
         el.play.hidden = screen !== 'play';
         window.scrollTo(0, 0);
+        syncShell();
     }
 
     function startRound(reviewList = null) {
@@ -985,6 +995,7 @@
         const key = dayKey();
         saved.days[key] = (saved.days[key] || 0) + 1;
         saved.stars += starsEarned;
+        syncShell();
 
         const bestKey = state.kind === 'picture' ? `pic:${picLevel}` : `${state.kind}:${topic}:${difficulty}`;
         const previous = !state.isReview ? saved.best[bestKey] : null;
@@ -1155,7 +1166,6 @@
 
     el.start.addEventListener('click', () => startRound(null));
     $('restart-button').addEventListener('click', () => startRound(null));
-    $('quit-button').addEventListener('click', backToSetup);
     el.levelsBtn.addEventListener('click', backToSetup);
     el.nextBtn.addEventListener('click', () => startRound(null));
     el.reviewBtn.addEventListener('click', () => startRound(lastMissed));
@@ -1203,6 +1213,15 @@
             topic = ALL_TOPICS;
         }
         renderSetup();
+        if (window.LearningShell) {
+            window.LearningShell.init({
+                title: 'Word Match',
+                homeUrl: '../../index.html',
+                progress: `⭐ ${saved.stars}`,
+                onPicker: backToSetup
+            });
+        }
+        syncShell();
     }
 
     boot();

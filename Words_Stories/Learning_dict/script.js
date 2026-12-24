@@ -1,14 +1,16 @@
 
 document.addEventListener('DOMContentLoaded', () => {
     // --- 1. CONFIG & SETUP ---
-    // --- 1. CONFIG & SETUP ---
-    // User Provided Key (Split to bypass scanning)
-    const _prefix = "sk-proj-";
-    const _p1 = "S2wy1qwewQdcORDbAO_ytoyx-y4sSBX4a52j4fFuw945Hfqr9eR_AuYnZVFMON9hq4sTcDLzaDT3BlbkFJ";
-    const _p2 = "9ebMhZdUVukRSVH_3Ba_Pafdh8Kn6p634QkXGkylp6wA-VO_6ITmM38rW-3qfq8KiAIBxPyO4A";
-    const API_KEY = _prefix + _p1 + _p2;
+    // No secret is stored in this file. A grown-up may paste a key into this browser.
+    const API_KEY_STORAGE = 'learningDictApiKey';
 
-    console.log("Magic Key Loaded:", API_KEY.substring(0, 10) + "..."); // Debug log
+    function getApiKey() {
+        try {
+            return (localStorage.getItem(API_KEY_STORAGE) || '').trim();
+        } catch (_) {
+            return '';
+        }
+    }
 
 
     // Elements
@@ -20,7 +22,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const stickerGrid = document.getElementById('stickerGrid');
     const clearStickersBtn = document.getElementById('clearStickers');
     const settingsBtn = document.getElementById('settingsBtn');
-    if (settingsBtn) settingsBtn.style.display = 'none'; // Hide settings button
 
     // Display Elements
     const displayWord = document.getElementById('displayWord');
@@ -142,9 +143,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // --- 4. CORE SEARCH LOGIC ---
     async function performSearch() {
-        // API KEY is now hardcoded, skipping check/prompt logic
-
-
         const query = searchInput.value.trim().toLowerCase();
         if (!query) return;
 
@@ -161,7 +159,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            // Priority 2: OpenAI AI Fetch
+            // Priority 2: OpenAI AI Fetch, only when a grown-up has saved a key
+            if (!getApiKey()) {
+                showNoResult();
+                return;
+            }
             const aiData = await fetchOpenAIData(query);
             if (aiData) {
                 displayResult(aiData);
@@ -196,12 +198,15 @@ If the word is widely known, return the JSON.
 If the word is inappropriate or nonsense, return null.
         `;
 
+        const apiKey = getApiKey();
+        if (!apiKey) return null;
+
         try {
             const response = await fetch("https://api.openai.com/v1/chat/completions", {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
-                    "Authorization": `Bearer ${API_KEY}`
+                    "Authorization": `Bearer ${apiKey}`
                 },
                 body: JSON.stringify({
                     model: "gpt-4o-mini", // or gpt-3.5-turbo if preferred for cost
@@ -324,7 +329,20 @@ If the word is inappropriate or nonsense, return null.
         searchBtn.disabled = false;
     }
 
-    // promptForKey function removed
+    function promptForKey() {
+        const entered = window.prompt('Grown-ups: paste an OpenAI API key for online lookups. Leave blank to use the built-in word list only.');
+        if (entered === null) return;
+        try {
+            const trimmed = entered.trim();
+            if (trimmed) localStorage.setItem(API_KEY_STORAGE, trimmed);
+            else localStorage.removeItem(API_KEY_STORAGE);
+        } catch (_) { /* ignore quota / private mode */ }
+    }
+
+    if (settingsBtn) {
+        settingsBtn.style.display = '';
+        settingsBtn.addEventListener('click', promptForKey);
+    }
 
 
     // --- 6. EVENT LISTENERS ---

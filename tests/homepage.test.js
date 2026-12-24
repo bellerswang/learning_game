@@ -8,6 +8,7 @@ const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 
 const REQUIRED = [
   ['Word Match', 'Words_Stories/word_match/index.html'],
+  ['Magic Dictionary', 'Words_Stories/Learning_dict/index.html'],
   ['Sentence Lab', 'Words_Stories/English_station/sentence_lab.html'],
   ['Facts Portal', 'Facts_Portal/index.html'],
   ['Smart Blocks', 'Thinking_Math/Smart_Blocks/index.html'],

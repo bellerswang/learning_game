@@ -1,0 +1,72 @@
+.lead { margin: 0 0 1rem; color: var(--muted); font-size: 1.125rem; }
+.menu-card, .plain-button, .primary-button, .op-btn, .num-card {
+    min-height: var(--tap-min); min-width: var(--tap-min);
+}
+.menu-card {
+    display: grid; gap: 0.2rem; width: 100%; margin: 0 0 0.65rem;
+    padding: 0.9rem 1rem; border: 2px solid var(--line); border-radius: 1.1rem;
+    background: var(--paper); color: var(--ink); text-align: left;
+}
+.menu-card span { color: var(--muted); font-weight: 500; }
+.menu-card.featured { background: #fff3ee; border-color: var(--coral); min-height: 5.5rem; }
+.menu-card.featured strong { font-size: 1.45rem; color: var(--coral-dark); }
+.menu-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.65rem; }
+.duel-title { margin: 1.1rem 0 0.6rem; }
+.game-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; }
+.plain-button, .primary-button { padding: 0.65rem 1rem; border: 0; border-radius: 0.95rem; font-weight: 700; }
+.plain-button { background: #efece3; color: var(--ink); }
+.primary-button { background: var(--coral-dark); color: white; }
+.target-label { margin: 0.8rem 0 0; text-align: center; color: var(--muted); font-weight: 700; }
+.target-value { margin: 0 0 0.6rem; text-align: center; font-size: clamp(2.6rem, 12vw, 4.2rem); font-weight: 700; color: var(--coral-dark); }
+.cards-container { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.55rem; min-height: 4.5rem; }
+.num-card {
+    width: 4.4rem; height: 4.4rem; border: 2px solid var(--line); border-radius: 1rem;
+    background: #fff; color: var(--ink); font-size: 1.6rem; font-weight: 700;
+}
+.num-card.selected { border-color: var(--blue); background: #eaf2ff; }
+.num-card.card-hint { box-shadow: 0 0 0 3px #f6d48a; }
+.operators-dock { display: flex; justify-content: center; flex-wrap: wrap; gap: 0.55rem; margin: 0.9rem 0; }
+.op-btn {
+    width: 3.2rem; height: 3.2rem; border: 2px solid var(--coral); border-radius: 50%;
+    background: #fff; color: var(--coral-dark); font-size: 1.5rem; font-weight: 700;
+}
+.op-btn.selected-op { background: var(--coral-dark); color: white; }
+.guide-text { text-align: center; color: var(--muted); }
+#reset-game { display: block; margin: 0.6rem auto 0; }
+
+#victory-modal {
+    position: fixed; inset: 0; z-index: 30; display: grid; place-items: center;
+    padding: 1rem; background: rgba(32, 52, 65, 0.45);
+}
+.victory-content { width: min(100%, 22rem); padding: 1.2rem; border-radius: 1.3rem; background: var(--paper); text-align: center; }
+.victory-art { font-size: 2.6rem; margin: 0; }
+
+#split-game-view {
+    position: fixed; inset: 0; z-index: 15;
+    display: flex; flex-direction: column;
+    padding-top: calc(var(--bar-h) + env(safe-area-inset-top, 0px));
+    background: var(--cream);
+}
+.player-area {
+    flex: 1; min-height: 0; position: relative;
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    gap: 0.35rem; padding: 0.4rem 0.85rem 0.5rem;
+    border-bottom: 1px dashed var(--line);
+}
+.split-header { display: flex; justify-content: space-between; width: min(100%, 24rem); gap: 0.5rem; }
+.split-badge { color: var(--muted); font-weight: 700; }
+.split-win-cover {
+    position: absolute; inset: 0; display: grid; place-content: center; gap: 0.4rem;
+    background: color-mix(in srgb, var(--cream) 92%, white); text-align: center; padding: 0.6rem;
+}
+
+@media (max-width: 599px) {
+    #split-game-view .num-card { width: 3.1rem; height: 3.1rem; font-size: 1.25rem; }
+    #split-game-view .op-btn { width: 3rem; height: 3rem; font-size: 1.3rem; }
+    #split-game-view .plain-button { min-height: var(--tap-min); padding: 0.4rem 0.8rem; }
+    #game-view .num-card { width: 3.6rem; height: 3.6rem; }
+}
+
+@media (min-width: 600px) {
+    #p1-area { transform: rotate(180deg); }
+}

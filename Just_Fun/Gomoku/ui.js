@@ -44,9 +44,10 @@
   function buildPoints() {
     for (let r = 0; r < G.SIZE; r += 1) {
       for (let c = 0; c < G.SIZE; c += 1) {
-        const button = document.createElement('button');
-        button.type = 'button';
+        const button = document.createElement('div');
         button.className = 'point';
+        button.setAttribute('role', 'gridcell');
+        button.tabIndex = 0;
         button.dataset.r = String(r);
         button.dataset.c = String(c);
         const stone = document.createElement('span');
@@ -58,6 +59,12 @@
           if (event.pointerType === 'touch' || event.pointerType === 'pen') return;
           if (event.sourceCapabilities && event.sourceCapabilities.firesTouchEvents) return;
           onPoint(r, c);
+        });
+        button.addEventListener('keydown', (event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            onPoint(r, c);
+          }
         });
         pointsEl.append(button);
         buttons.push(button);
@@ -188,6 +195,9 @@
     statusEl.className = `status ${message.kind}`.trim();
     statusEl.innerHTML = `<span lang="zh-Hans">${message.title}</span><span class="status-sub">${message.sub}</span>`;
     undoBtn.disabled = game.history.length === 0;
+    if (window.LearningShell) {
+      window.LearningShell.setProgress(game.turn === G.BLACK ? '黑先' : '白棋');
+    }
     frameEl.classList.toggle('is-over', Boolean(game.winner || game.draw));
     difficultySeg.hidden = settings.mode !== 'cpu';
     firstSeg.hidden = settings.mode !== 'cpu';
@@ -361,5 +371,12 @@
   drawGrid();
   buildPoints();
   startGame();
+  if (window.LearningShell) {
+    window.LearningShell.init({
+      title: '五子棋 Gomoku',
+      homeUrl: '../../index.html',
+      progress: '黑先'
+    });
+  }
   window.__gomokuView = () => ({ game, thinking, settings });
 })();

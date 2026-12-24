@@ -3,6 +3,7 @@
 const APP_CONFIG = {
     modules: {
         wordMatch: true,
+        dictionary: true,
         sentenceLab: true,
         factsPortal: true,
         smartblocks: true,

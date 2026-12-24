@@ -10,6 +10,10 @@
     font-size: 1.125rem;
 }
 
+.parent-entry {
+    font-size: 1rem;
+}
+
 .changelog {
     display: grid;
     gap: 0.85rem;

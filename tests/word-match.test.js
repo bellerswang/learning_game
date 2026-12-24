@@ -28,3 +28,12 @@ test('Word Match keeps bank, picture levels, storage, and grown-ups view', () =>
   assert.match(html, /Grown-ups/);
   assert.match(js, /picture/);
 });
+
+test('Word Match includes Memory Flip with picture and meaning cards', () => {
+  assert.match(html, /Memory Flip|flip-board|Learning_dict/);
+  assert.match(js, /memory/);
+  assert.match(js, /词↔图|Word ↔ Picture/);
+  assert.match(js, /词↔释义|Word ↔ Meaning/);
+  assert.match(js, /stickers/);
+});
+

@@ -1,0 +1,44 @@
+.panel { padding: 1rem; border: 1px solid var(--line); border-radius: 1.3rem; background: var(--paper); box-shadow: var(--shadow); }
+.eyebrow { margin: 0 0 0.4rem; color: #a65745; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.lead { margin: 0.5rem 0 1rem; color: var(--muted); font-size: 1.125rem; }
+.mode-grid { display: grid; grid-template-columns: 1fr; gap: 0.65rem; }
+.mode, .quiet, .speak, .answer, .next, .actions button {
+    min-height: var(--tap-min); min-width: var(--tap-min);
+    border-radius: 1rem; font-weight: 700;
+}
+.mode { display: grid; gap: 0.2rem; padding: 0.85rem 1rem; border: 2px solid var(--line); background: #fff; color: var(--ink); text-align: left; }
+.mode span { color: var(--muted); font-weight: 500; }
+.game-head { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; margin-bottom: 0.6rem; }
+.quiet { padding: 0.45rem 0.8rem; border: 1px solid var(--line); background: var(--paper); color: var(--ink); }
+.progress { height: 0.55rem; margin-bottom: 0.8rem; overflow: hidden; border-radius: 99px; background: #e8e6db; }
+.progress > div { height: 100%; width: 0; background: #59ae92; }
+.question-row { display: flex; align-items: center; justify-content: center; gap: 0.6rem; flex-wrap: wrap; }
+.question-row h2 { margin: 0; text-align: center; font-size: clamp(1.25rem, 4vw, 1.7rem); }
+.speak { width: 3rem; height: 3rem; border: 0; background: #eaf2ff; }
+.example { display: grid; place-items: center; min-height: 9rem; margin: 0.8rem 0; }
+.example svg, .answer svg { width: min(100%, 11rem); height: auto; }
+.answers { display: grid; grid-template-columns: 1fr; gap: 0.6rem; margin-top: 0.9rem; }
+.answers.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.answers.three { grid-template-columns: 1fr; }
+.answer { padding: 0.7rem; border: 2px solid var(--line); background: #fff; color: var(--ink); display: grid; place-items: center; gap: 0.35rem; }
+.answer img { width: 5.5rem; height: 5.5rem; object-fit: cover; border-radius: 0.8rem; }
+.answer.correct { border-color: var(--sage); background: #ebf7f2; }
+.answer.wrong { border-color: #e47f68; background: #fff0ec; }
+.answer.hint { box-shadow: 0 0 0 3px #b9e5d6; }
+.feedback { min-height: 1.6rem; margin: 0.8rem 0 0; text-align: center; font-weight: 600; }
+.feedback.success { color: var(--sage); }
+.feedback.try { color: #a74442; }
+.next, .actions button { display: block; margin: 0.7rem auto 0; padding: 0.7rem 1.1rem; border: 0; color: white; background: var(--coral-dark); }
+.actions { display: flex; justify-content: center; gap: 0.6rem; flex-wrap: wrap; }
+.actions button.secondary { background: #efece3; color: var(--ink); }
+.summary-list { display: grid; gap: 0.45rem; margin: 0.8rem 0; }
+.summary-item { padding: 0.6rem 0.75rem; border-radius: 0.8rem; background: #f4f1e8; font-weight: 700; }
+.summary-item small { display: block; color: var(--muted); font-weight: 500; }
+
+@media (min-width: 600px) {
+    .mode-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .answers.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 1024px) {
+    .mode-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

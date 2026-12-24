@@ -269,11 +269,22 @@
     z-index: 3;
     display: block;
     width: min(46%, 13.5rem);
+    aspect-ratio: 1 / 1;
     margin: 0;
     padding: 0;
     border: 0;
     background: transparent;
     transform: translateX(-50%);
+    touch-action: none;
+}
+
+.pet-hit.is-away {
+    pointer-events: none;
+}
+
+.stage-card.is-traveling .pet-hit,
+.stage-card.is-playing-game .scene-ambient {
+    opacity: 0.35;
 }
 
 .pet-shadow {
@@ -331,6 +342,9 @@
     display: block;
     width: 100%;
     height: auto;
+    aspect-ratio: 1 / 1;
+    object-fit: contain;
+    object-position: center;
     background: transparent;
     transform-origin: 50% 80%;
     animation: idle-breathe 3.4s ease-in-out infinite;
@@ -422,6 +436,22 @@
     animation: fly-away 1.1s ease;
 }
 
+.pet-sprite.is-spinning {
+    animation: churro-spin 0.9s ease;
+}
+
+.pet-sprite.is-sour {
+    animation: lemon-shiver 0.85s ease;
+}
+
+.pet-sprite.is-swaying {
+    animation: cozy-sway 0.9s ease;
+}
+
+.pet-sprite.is-catching {
+    animation: catch-hop 0.35s ease;
+}
+
 @keyframes jelly-bounce {
     0% { transform: scale(1, 1); }
     30% { transform: scale(1.12, 0.88); }
@@ -434,6 +464,30 @@
     0% { transform: translateY(0) rotate(0deg); }
     40% { transform: translateY(-1.4rem) rotate(-8deg); }
     100% { transform: translateY(0) rotate(0deg); }
+}
+
+@keyframes churro-spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+@keyframes lemon-shiver {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-0.35rem) rotate(-6deg); }
+    40% { transform: translateX(0.35rem) rotate(6deg); }
+    60% { transform: translateX(-0.28rem) rotate(-4deg); }
+    80% { transform: translateX(0.22rem) rotate(3deg); }
+}
+
+@keyframes cozy-sway {
+    0%, 100% { transform: rotate(0deg); }
+    30% { transform: rotate(-8deg); }
+    70% { transform: rotate(8deg); }
+}
+
+@keyframes catch-hop {
+    0%, 100% { transform: translateY(0); }
+    45% { transform: translateY(-0.85rem); }
 }
 
 @keyframes idle-breathe {
@@ -570,6 +624,8 @@
 
 .core-actions,
 .snack-row,
+.food-tray,
+.pack-grid,
 .action-grid,
 .jump-grid,
 .parent-actions,
@@ -586,11 +642,185 @@
 
 .core-actions,
 .snack-row,
+.food-tray,
+.pack-grid,
 .action-grid,
 .shop-grid,
 .map-grid,
 .postcard-album {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.food-tray {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.food-item,
+.pack-choice,
+.mail-box,
+.call-home,
+.game-exit,
+.game-nudge {
+    min-width: var(--tap-min);
+    min-height: var(--tap-min);
+}
+
+.food-item,
+.pack-choice {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.15rem;
+    padding: 0.45rem 0.3rem;
+    border: 0;
+    border-radius: 1.1rem;
+    background: #fff3c4;
+    color: var(--ink);
+    font-weight: 700;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.food-item span,
+.pack-choice span {
+    font-size: 1.45rem;
+    line-height: 1;
+}
+
+.pack-choice.is-picked {
+    box-shadow: 0 0 0 3px #2aa8a0;
+    background: #d9f6ff;
+}
+
+.food-ghost {
+    position: fixed;
+    z-index: 60;
+    width: 3.2rem;
+    height: 3.2rem;
+    display: grid;
+    place-items: center;
+    font-size: 2rem;
+    pointer-events: none;
+    transform: translate(-50%, -50%);
+}
+
+.away-note,
+.mail-box,
+.call-home {
+    position: absolute;
+    z-index: 6;
+}
+
+.away-note {
+    left: 0.7rem;
+    right: 0.7rem;
+    bottom: 0.7rem;
+    margin: 0;
+    padding: 0.55rem 0.7rem;
+    border-radius: 1rem;
+    background: rgba(255, 254, 250, 0.94);
+    color: var(--ink);
+    font-weight: 700;
+    text-align: center;
+}
+
+.call-home {
+    left: 50%;
+    top: 42%;
+    transform: translate(-50%, -50%);
+    padding: 0.55rem 0.9rem;
+    border: 0;
+    border-radius: 999px;
+    background: #d75c47;
+    color: white;
+    font-weight: 700;
+}
+
+.mail-box {
+    right: 0.7rem;
+    bottom: 0.7rem;
+    width: 3.4rem;
+    height: 3.4rem;
+    border: 0;
+    border-radius: 1rem;
+    background: #fff3c4;
+    font-size: 1.7rem;
+    box-shadow: 0 0 0 3px #ffe27a, 0 0 18px rgba(240, 162, 2, 0.9);
+    animation: mailbox-glow 1.2s ease-in-out infinite;
+}
+
+@keyframes mailbox-glow {
+    0%, 100% { transform: scale(1); filter: brightness(1); }
+    50% { transform: scale(1.08); filter: brightness(1.12); }
+}
+
+.catch-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 7;
+    overflow: hidden;
+    touch-action: none;
+}
+
+.catch-hud {
+    position: absolute;
+    left: 0.55rem;
+    right: 0.55rem;
+    top: 0.55rem;
+    display: flex;
+    justify-content: space-between;
+    gap: 0.4rem;
+    align-items: center;
+}
+
+.catch-score,
+.game-exit,
+.game-nudge {
+    border: 0;
+    border-radius: 999px;
+    background: rgba(255, 254, 250, 0.94);
+    color: var(--ink);
+    font-weight: 700;
+    padding: 0.4rem 0.75rem;
+}
+
+.catch-drop {
+    position: absolute;
+    top: -8%;
+    font-size: 1.6rem;
+    animation: catch-fall 2.8s linear forwards;
+    pointer-events: none;
+}
+
+@keyframes catch-fall {
+    0% { transform: translateY(0); }
+    100% { transform: translateY(120%); }
+}
+
+.catch-controls {
+    position: absolute;
+    left: 0.55rem;
+    right: 0.55rem;
+    bottom: 0.55rem;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.45rem;
+}
+
+.game-nudge {
+    background: #3f7fd6;
+    color: white;
+}
+
+.pack-modal .pack-grid {
+    margin: 0.4rem 0 0.8rem;
+}
+
+.pack-modal h3 {
+    margin: 0.4rem 0;
+    font-size: 1.05rem;
 }
 
 .core-actions {
@@ -927,7 +1157,12 @@
 }
 
 .travel-flight img {
+    display: block;
     width: min(46vw, 10rem);
+    height: auto;
+    aspect-ratio: 1 / 1;
+    object-fit: contain;
+    object-position: center;
     background: transparent;
     animation: fly-away 1.1s ease infinite;
 }
@@ -981,6 +1216,12 @@
 
     .hud-level strong {
         font-size: 0.82rem;
+    }
+}
+
+@media (max-width: 420px) {
+    .food-tray {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 
@@ -1052,6 +1293,10 @@
     .pet-sprite.is-fluttering,
     .pet-sprite.is-dozing,
     .pet-sprite.is-flying,
+    .pet-sprite.is-spinning,
+    .pet-sprite.is-sour,
+    .pet-sprite.is-swaying,
+    .pet-sprite.is-catching,
     .sunbeam,
     .sparkle,
     .petal,
@@ -1062,6 +1307,8 @@
     .trip-quick.is-ready,
     .trip-btn.is-ready,
     .travel-flight img,
+    .mail-box,
+    .catch-drop,
     .reward-float {
         animation: none !important;
     }

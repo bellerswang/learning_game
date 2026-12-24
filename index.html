@@ -26,11 +26,26 @@
     <main class="shell-main">
         <p class="home-lead">Pick a game and start playing.</p>
 
-        <a class="paco-banner" href="Parakeet_Pet/index.html" data-module="parakeetPet">
-            <img src="Parakeet_Pet/assets/happy.webp" alt="Paco the Barcelona monk parakeet" width="768" height="768">
+        <a class="paco-banner paco-widget" id="paco-widget" href="Parakeet_Pet/index.html" data-module="parakeetPet">
+            <span class="paco-portrait">
+                <img id="paco-widget-sprite" src="Parakeet_Pet/assets/happy.webp" alt="Paco the Barcelona monk parakeet" width="768" height="768">
+                <span class="paco-beret" id="paco-widget-beret" hidden>
+                    <svg viewBox="0 0 120 70" aria-hidden="true">
+                        <ellipse cx="60" cy="46" rx="46" ry="16" fill="#c44536"/>
+                        <path d="M22 44c6-24 70-28 78-4-18 8-58 10-78 4z" fill="#e25b45"/>
+                        <circle cx="78" cy="22" r="7" fill="#f2c14e"/>
+                    </svg>
+                </span>
+                <span class="paco-flight-badge" id="paco-widget-flight" hidden>🧳✈️</span>
+                <span class="paco-mail-dot" id="paco-widget-mail" hidden aria-label="New Postcard!"></span>
+            </span>
             <span class="paco-copy">
-                <strong>Paco's Balcony</strong>
-                <span>Visit May's monk parakeet, feed snacks, and spend coins from learning games.</span>
+                <strong id="paco-widget-name">Paco</strong>
+                <span class="paco-live-stats">
+                    <span id="paco-widget-coins">🪙 20</span>
+                    <span id="paco-widget-energy">⚡ 0/3</span>
+                </span>
+                <span id="paco-widget-status">Visit May's monk parakeet, feed snacks, and spend coins from learning games.</span>
                 <em>Open Paco →</em>
             </span>
         </a>
@@ -122,6 +137,10 @@
             <div class="changelog">
                 <article>
                     <strong>2026-12-24</strong>
+                    <p>Give Paco a homepage companion widget, hands-on play, and a travel stretch fix. Drag or tap Apple, Churro, or Lemon, rub Paco with a finger, catch stars and berries for 15 seconds, pack a backpack, wait for the glowing mailbox, and keep every sprite at a natural square shape.</p>
+                </article>
+                <article>
+                    <strong>2026-12-24</strong>
                     <p>Make Paco easier on iPhone: cheerful Web Audio chirps and British English speech, reliable Learning Game tap links, and a calmer three-block screen with Learn &amp; Quests, Travel &amp; Album, Shop, and a Parent / More drawer.</p>
                 </article>
                 <article>
@@ -204,6 +223,8 @@
 
     <script src="game_config.js"></script>
     <script src="shared/shell.js"></script>
+    <script src="shared/pet_state.js"></script>
+    <script src="shared/pet_rewards.js"></script>
     <script src="home.js"></script>
 </body>
 </html>

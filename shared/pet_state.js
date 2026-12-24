@@ -4,6 +4,7 @@
     const PET_ID = 'may-paco';
     const STORAGE_KEY = 'may-paco-state-v1';
     const MUTE_KEY = 'may-paco-muted';
+    const RESET_KEY = 'may-paco-reset-pending';
     const XP_PER_LEVEL = 25;
     const FEED_COST = 5;
     const CHECKIN_COINS = 15;
@@ -647,6 +648,11 @@
         return unlocked;
     }
 
+    function resetState(now) {
+        const stamp = typeof now === 'number' || now instanceof Date ? now : undefined;
+        return defaultState(stamp);
+    }
+
     function defaultState(now) {
         const stamp = nowIso(now);
         return {
@@ -1093,12 +1099,21 @@
         };
     }
 
+    function paidForChange(price, requested) {
+        const cost = Math.max(0, Math.floor(Number(price) || 0));
+        const asked = Math.floor(Number(requested) || 0);
+        if (asked > cost) return asked;
+        let paid = cost < 20 ? 20 : Math.ceil((cost + 1) / 10) * 10;
+        if (paid <= cost) paid = cost + 10;
+        return paid;
+    }
+
     function makeCheckoutChallenge(item, options) {
         const opts = options || {};
         const shop = typeof item === 'string' ? shopItem(item) : item;
         const price = shop ? shop.price : 0;
         if (opts.kind === 'change') {
-            const paid = Math.max(price, Math.floor(Number(opts.paid) || 20));
+            const paid = paidForChange(price, opts.paid);
             return {
                 kind: 'change',
                 paid,
@@ -1497,9 +1512,49 @@
             return run;
         }
 
+        function resetPending() {
+            try { return Boolean(storage.getItem(RESET_KEY)); } catch (_) { return false; }
+        }
+
+        function markResetPending(stamp) {
+            try { storage.setItem(RESET_KEY, stamp || nowIso()); } catch (_) { /* ignore */ }
+        }
+
+        function clearResetPending() {
+            try { storage.removeItem(RESET_KEY); } catch (_) { /* ignore */ }
+        }
+
+        async function resetProgress() {
+            const clean = save(resetState());
+            markResetPending(clean.updated_at);
+            setStatus('syncing');
+            try {
+                await pushState(clean);
+                await pushEvent({
+                    event_type: 'reset',
+                    source: 'parent',
+                    coins_delta: 0,
+                    xp_delta: 0,
+                    meta: { reset: true }
+                });
+                clearResetPending();
+                setStatus('synced');
+            } catch (_) {
+                setStatus('offline');
+            }
+            return load();
+        }
+
         async function syncFromCloud() {
             setStatus('syncing');
             try {
+                if (resetPending()) {
+                    const clean = load();
+                    await pushState(clean);
+                    clearResetPending();
+                    setStatus('synced');
+                    return clean;
+                }
                 const remote = await fetchRemote();
                 const merged = mergeStates(load(), remote);
                 saveLocalOnly(merged);
@@ -1533,6 +1588,7 @@
             pushEvent,
             syncPush,
             syncFromCloud,
+            resetProgress,
             onChange,
             getStatus() { return syncStatus; }
         };
@@ -1542,6 +1598,7 @@
         PET_ID,
         STORAGE_KEY,
         MUTE_KEY,
+        RESET_KEY,
         XP_PER_LEVEL,
         FEED_COST,
         CHECKIN_COINS,
@@ -1574,6 +1631,7 @@
         DAILY_QUESTS,
         DEFAULT_TRAITS,
         defaultState,
+        resetState,
         normalizeState,
         mergeStates,
         levelFromXp,
@@ -1626,6 +1684,7 @@
         careHint,
         applyCare,
         cityPostcardCount,
+        paidForChange,
         makeCheckoutChallenge,
         buyItem,
         answerCheckout,

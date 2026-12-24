@@ -42,8 +42,6 @@
         fx: document.getElementById('scene-fx'),
         mood: document.getElementById('mood-float'),
         feedBtn: document.getElementById('feed-btn'),
-        feedApple: document.getElementById('feed-apple'),
-        feedSeeds: document.getElementById('feed-seeds'),
         petTickle: document.getElementById('pet-tickle'),
         playBtn: document.getElementById('play-btn'),
         accessory: document.getElementById('accessory-badge'),
@@ -83,8 +81,14 @@
         checkoutInput: document.getElementById('checkout-input'),
         checkoutHint: document.getElementById('checkout-hint'),
         travelFlight: document.getElementById('travel-flight'),
-        snackRow: document.getElementById('snack-row'),
         foodTray: document.getElementById('food-tray'),
+        resetBtn: document.getElementById('reset-data'),
+        resetOverlay: document.getElementById('reset-overlay'),
+        resetTitle: document.getElementById('reset-title'),
+        resetCopy: document.getElementById('reset-copy'),
+        resetCancel: document.getElementById('reset-cancel'),
+        resetNext: document.getElementById('reset-next'),
+        resetConfirm: document.getElementById('reset-confirm'),
         petHit: document.getElementById('pet-hit'),
         awayNote: document.getElementById('away-note'),
         callHome: document.getElementById('call-home'),
@@ -380,13 +384,7 @@
         if (els.feedBtn) els.feedBtn.textContent = feedFull ? '🍎 Feed · Full!' : `🍎 Feed · ${feedHint}`;
         if (els.petTickle) els.petTickle.textContent = petHint === 'Cuddles!' ? '💚 Pet / Tickle · Cuddles!' : `💚 Pet / Tickle · ${petHint}`;
         if (els.playBtn) els.playBtn.textContent = playHint === 'Playtime!' ? '✨ Play · Playtime!' : `✨ Play · ${playHint}`;
-        if (els.feedApple) {
-            els.feedApple.textContent = feedFull ? '🍎 Feed Apple · Full!' : `🍎 Feed Apple · 5 coins · ${feedHint}`;
-        }
-        if (els.feedSeeds) {
-            els.feedSeeds.textContent = feedFull ? '🌾 Feed Seeds · Full!' : `🌾 Feed Seeds · 5 coins · ${feedHint}`;
-        }
-        [els.feedBtn, els.feedApple, els.feedSeeds, els.petTickle, els.playBtn].forEach((btn) => {
+        [els.feedBtn, els.petTickle, els.playBtn].forEach((btn) => {
             if (btn) btn.disabled = false;
         });
         document.querySelectorAll('.food-item').forEach((btn) => {
@@ -468,18 +466,27 @@
             row.innerHTML = `<span>${info.done[quest.id] ? '✅' : '⭐'} ${quest.title}</span><small>${quest.hint}</small>`;
             els.questList.appendChild(row);
         });
-        els.questClaim.disabled = !info.complete || info.claimed;
+        const questReady = info.complete && !info.claimed;
+        els.questClaim.disabled = false;
+        els.questClaim.setAttribute('aria-disabled', questReady ? 'false' : 'true');
         els.questClaim.textContent = info.claimed ? 'Quest bonus collected' : 'Collect quest bonus';
     }
 
     function renderTravel(state) {
-        const ready = window.PetState.canTravel(state);
-        els.tripBtn.disabled = !ready;
+        const traveling = window.PetState.isTraveling(state);
+        const ready = window.PetState.canDepart(state);
+        els.tripBtn.disabled = false;
+        els.tripBtn.setAttribute('aria-disabled', ready ? 'false' : 'true');
         els.tripBtn.classList.toggle('is-ready', ready);
-        if (els.travelQuick) els.travelQuick.classList.toggle('is-ready', ready);
-        els.tripHint.textContent = ready
-            ? 'Paco has enough Travel Energy for a trip!'
-            : `Paco has ${state.travel_energy} Travel Energy. Collect 3 to fly.`;
+        if (els.travelQuick) {
+            els.travelQuick.classList.toggle('is-ready', ready);
+            els.travelQuick.setAttribute('aria-disabled', traveling || !ready ? 'true' : 'false');
+        }
+        els.tripHint.textContent = traveling
+            ? 'Paco is flying right now…'
+            : ready
+                ? 'Paco has enough Travel Energy for a trip!'
+                : `Paco has ${state.travel_energy} Travel Energy. Collect 3 to fly.`;
         els.postcardAlbum.innerHTML = '';
         window.PetState.POSTCARDS.forEach((card) => {
             const owned = state.postcards.includes(card.id);
@@ -687,6 +694,7 @@
         }
         if (els.callHome) els.callHome.hidden = !traveling;
         if (els.mailBox) els.mailBox.hidden = !unread;
+        if (traveling && els.foodTray) els.foodTray.hidden = true;
         if (!busy && !traveling) els.sprite.src = idleSprite(current);
         if (traveling && !busy) {
             els.bubble.textContent = `Paco is flying to ${window.PetState.tripInfo(current).cityTitle}! Play 1 learning game or wait a moment for a surprise!`;
@@ -784,7 +792,7 @@
 
     function guardHome() {
         if (window.PetState.isTraveling(store.load())) {
-            say('Paco is flying right now. Call him home or play a learning game!', idleSprite(store.load()));
+            say('Paco is flying right now…', idleSprite(store.load()));
             return false;
         }
         return true;
@@ -801,8 +809,7 @@
         finishCare(result, 'feed', kind);
         markCareQuest();
         render();
-        if (els.foodTray) els.foodTray.hidden = true;
-        if (els.snackRow) els.snackRow.hidden = true;
+        if (els.foodTray) els.foodTray.hidden = false;
     }
 
     function petTickle(fromRub) {
@@ -1048,7 +1055,7 @@
         if (!guardAwake()) return;
         const state = store.load();
         if (window.PetState.isTraveling(state)) {
-            say('Paco is already flying. Call him home whenever you like!', idleSprite(state));
+            say('Paco is flying right now… Call him home whenever you like!', idleSprite(state));
             return;
         }
         if (window.PetState.hasUnreadMail(state)) {
@@ -1056,7 +1063,7 @@
             return;
         }
         if (!window.PetState.canTravel(state)) {
-            say('Play a learning game to collect 3 Travel Energy, then I can fly!', idleSprite(state));
+            say('Collect 3 travel energy first!', idleSprite(state));
             showTab('travel');
             return;
         }
@@ -1115,7 +1122,7 @@
             return;
         }
         const kind = item.price <= 10 ? 'altogether' : 'change';
-        const challenge = window.PetState.makeCheckoutChallenge(item, kind === 'change' ? { kind: 'change', paid: 20 } : { kind: 'altogether' });
+        const challenge = window.PetState.makeCheckoutChallenge(item, kind === 'change' ? { kind: 'change' } : { kind: 'altogether' });
         checkoutState = { item, challenge };
         els.checkoutItem.textContent = `${item.emoji} ${item.title} · ${item.price} coins`;
         els.checkoutPrompt.textContent = challenge.prompt;
@@ -1203,7 +1210,13 @@
     function claimQuests() {
         const result = window.PetState.claimDailyQuests(store.load());
         if (!result.ok) {
-            say('Finish today\'s gentle quests, then collect a small bonus. Missing a day is okay!', idleSprite(store.load()));
+            const info = window.PetState.dailyQuestState(store.load());
+            if (info.claimed) {
+                say('You already collected today\'s quest bonus. Come back tomorrow!', idleSprite(store.load()));
+                return;
+            }
+            const left = info.quests.filter((quest) => !info.done[quest.id]).length;
+            say(`Finish ${left} more daily quest${left === 1 ? '' : 's'} to collect the bonus. Missing a day is okay!`, idleSprite(store.load()));
             return;
         }
         const saved = store.save(result.state);
@@ -1252,6 +1265,35 @@
         a.click();
         URL.revokeObjectURL(url);
         els.backupStatus.textContent = 'Backup downloaded.';
+    }
+
+    function closeReset() {
+        if (els.resetOverlay) els.resetOverlay.hidden = true;
+        if (els.resetNext) els.resetNext.hidden = false;
+        if (els.resetConfirm) els.resetConfirm.hidden = true;
+        if (els.resetTitle) els.resetTitle.textContent = "Reset Paco's progress?";
+        if (els.resetCopy) els.resetCopy.textContent = 'This starts Paco again with 20 coins, Level 1, and an empty album.';
+    }
+
+    function openReset() {
+        closeReset();
+        if (els.resetOverlay) els.resetOverlay.hidden = false;
+    }
+
+    function armReset() {
+        if (els.resetTitle) els.resetTitle.textContent = 'Please confirm reset';
+        if (els.resetCopy) els.resetCopy.textContent = 'This cannot be undone. Tap Confirm Reset only if a grown-up wants to start again.';
+        if (els.resetNext) els.resetNext.hidden = true;
+        if (els.resetConfirm) els.resetConfirm.hidden = false;
+    }
+
+    async function confirmReset() {
+        closeReset();
+        const saved = await store.resetProgress();
+        lastStats = null;
+        render(saved);
+        if (els.backupStatus) els.backupStatus.textContent = 'Paco is back to the beginning: 20 coins, Level 1.';
+        say('All fresh! I am Paco, ready to play again.', idleSprite(saved));
     }
 
     function restoreBackup(file) {
@@ -1358,6 +1400,12 @@
         els.sprite.classList.add('is-catching');
     }
 
+    function hopToward(clientX) {
+        if (!els.catchLayer) return;
+        const rect = els.catchLayer.getBoundingClientRect();
+        hopPaco(clientX < rect.left + rect.width / 2 ? -1 : 1);
+    }
+
     function spawnCatchDrop() {
         if (!catchGame || !els.catchLayer) return;
         const drop = document.createElement('span');
@@ -1388,7 +1436,7 @@
 
     function startCatchGame() {
         if (catchGame) return;
-        catchGame = { score: 0, endsAt: Date.now() + 15000, spawn: null, tick: null, dragX: null };
+        catchGame = { score: 0, endsAt: Date.now() + 15000, spawn: null, tick: null, dragX: null, startX: null, startY: null, moved: false };
         petX = 50;
         if (els.catchLayer) els.catchLayer.hidden = false;
         if (els.stage) els.stage.classList.add('is-playing-game');
@@ -1434,12 +1482,14 @@
         btn.addEventListener('click', () => showTab(btn.getAttribute('data-tab')));
     });
     document.getElementById('feed-btn').addEventListener('click', () => {
-        const open = els.foodTray ? els.foodTray.hidden : els.snackRow.hidden;
-        if (els.foodTray) els.foodTray.hidden = !open;
-        els.snackRow.hidden = !open;
+        if (window.PetState.isTraveling(store.load())) {
+            if (els.foodTray) els.foodTray.hidden = true;
+            say('Paco is flying right now…', idleSprite(store.load()));
+            return;
+        }
+        if (!els.foodTray) return;
+        els.foodTray.hidden = !els.foodTray.hidden;
     });
-    els.feedApple.addEventListener('click', () => feed('apple'));
-    els.feedSeeds.addEventListener('click', () => feed('seeds'));
     document.querySelectorAll('.food-item').forEach(bindFoodItem);
     els.petTickle.addEventListener('click', () => petTickle(false));
     document.getElementById('toggle-hat').addEventListener('click', toggleHat);
@@ -1448,8 +1498,17 @@
     if (els.checkinPill) els.checkinPill.addEventListener('click', checkIn);
     document.getElementById('travel-quick').addEventListener('click', () => {
         showTab('travel');
-        if (window.PetState.canTravel(store.load())) sendTrip();
-        else say('Play a learning game to collect 3 Travel Energy, then I can fly!', idleSprite(store.load()));
+        const state = store.load();
+        if (window.PetState.isTraveling(state)) {
+            say('Paco is flying right now…', idleSprite(state));
+            return;
+        }
+        if (window.PetState.hasUnreadMail(state)) {
+            say('Open the glowing mailbox first!', idleSprite(state));
+            return;
+        }
+        if (window.PetState.canTravel(state)) sendTrip();
+        else say('Collect 3 travel energy first!', idleSprite(state));
     });
     document.getElementById('pet-hit').addEventListener('click', () => {
         if (rubbed) {
@@ -1487,18 +1546,30 @@
     if (els.catchLayer) {
         els.catchLayer.addEventListener('pointerdown', (event) => {
             if (!catchGame) return;
+            if (event.target.closest('button')) return;
             catchGame.dragX = event.clientX;
+            catchGame.startX = event.clientX;
+            catchGame.startY = event.clientY;
+            catchGame.moved = false;
         });
         els.catchLayer.addEventListener('pointermove', (event) => {
             if (!catchGame || catchGame.dragX == null) return;
             const dx = event.clientX - catchGame.dragX;
+            const travel = Math.hypot(event.clientX - (catchGame.startX || event.clientX), event.clientY - (catchGame.startY || event.clientY));
+            if (travel > 18) catchGame.moved = true;
             if (Math.abs(dx) > 18) {
                 hopPaco(dx > 0 ? 1 : -1);
                 catchGame.dragX = event.clientX;
+                catchGame.moved = true;
             }
         });
-        els.catchLayer.addEventListener('pointerup', () => {
-            if (catchGame) catchGame.dragX = null;
+        els.catchLayer.addEventListener('pointerup', (event) => {
+            if (!catchGame) return;
+            const dragged = catchGame.moved;
+            catchGame.dragX = null;
+            catchGame.moved = false;
+            if (dragged || event.target.closest('button')) return;
+            hopToward(event.clientX);
         });
     }
     if (els.gameExit) els.gameExit.addEventListener('click', () => finishCatchGame(false));
@@ -1526,6 +1597,15 @@
         render();
     });
     document.getElementById('export-backup').addEventListener('click', exportBackup);
+    if (els.resetBtn) els.resetBtn.addEventListener('click', openReset);
+    if (els.resetCancel) els.resetCancel.addEventListener('click', closeReset);
+    if (els.resetNext) els.resetNext.addEventListener('click', armReset);
+    if (els.resetConfirm) els.resetConfirm.addEventListener('click', () => { confirmReset(); });
+    if (els.resetOverlay) {
+        els.resetOverlay.addEventListener('click', (event) => {
+            if (event.target === els.resetOverlay) closeReset();
+        });
+    }
     document.getElementById('import-backup').addEventListener('change', (event) => {
         restoreBackup(event.target.files && event.target.files[0]);
         event.target.value = '';

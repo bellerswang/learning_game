@@ -727,3 +727,30 @@ test('V2 polish HUD, locked masks, and accessory art stay on the pet page', () =
   assert.doesNotMatch(js, /🫐/);
   assert.doesNotMatch(html, /🫐/);
 });
+
+test('Paco mobile audio, three tabs, and learning-game anchors stay kid-ready', () => {
+  const html = read('Parakeet_Pet/index.html');
+  const css = read('Parakeet_Pet/pet.css');
+  const js = read('Parakeet_Pet/pet.js');
+  assert.match(html, /Learn &amp; Quests/);
+  assert.match(html, /Travel &amp; Album/);
+  assert.match(html, /Parent \/ More/);
+  assert.match(html, /id="tab-learn"/);
+  assert.match(html, /id="tab-travel"/);
+  assert.match(html, /id="tab-shop"/);
+  assert.doesNotMatch(html, /id="tab-care"/);
+  assert.doesNotMatch(html, /id="tab-map"/);
+  assert.doesNotMatch(html, /id="tab-stickers"/);
+  assert.doesNotMatch(html, /id="tab-traits"/);
+  assert.match(html, /<a class="jump-card" href="\.\.\/Words_Stories\/word_match\/index\.html">/);
+  assert.match(html, /Rename Paco/);
+  assert.match(js, /AudioContext|webkitAudioContext/);
+  assert.match(js, /voiceschanged/);
+  assert.match(js, /utter\.rate = 0\.95/);
+  assert.match(js, /utter\.pitch = 1\.08/);
+  assert.match(js, /Serena/);
+  assert.match(css, /pointer-events:\s*none/);
+  assert.match(css, /touch-action:\s*manipulation/);
+  assert.match(css, /-webkit-tap-highlight-color/);
+  assert.match(css, /\.jump-card:active/);
+});

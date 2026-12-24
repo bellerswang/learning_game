@@ -25,6 +25,7 @@
 
 .mute-toggle,
 .rename-btn,
+.gift-pill,
 .care-btn,
 .jump-card,
 .file-label,
@@ -166,6 +167,19 @@
 }
 
 .scene-ambient,
+.scene-fx,
+.scene-identity,
+.unlock-banner,
+.mood-float,
+.pet-shadow,
+.scene-particle,
+.sparkle,
+.petal,
+.sunbeam {
+    pointer-events: none;
+}
+
+.scene-ambient,
 .scene-fx {
     position: absolute;
     inset: 0;
@@ -271,6 +285,45 @@
     border-radius: 50%;
     background: rgba(37, 52, 67, 0.28);
     filter: blur(5px);
+    pointer-events: none;
+}
+
+.scene-identity {
+    position: absolute;
+    left: 0.55rem;
+    top: 0.55rem;
+    z-index: 5;
+    display: grid;
+    gap: 0.12rem;
+    max-width: min(72%, 14rem);
+    padding: 0.28rem 0.55rem 0.35rem;
+    border-radius: 0.9rem;
+    background: rgba(255, 254, 250, 0.82);
+    box-shadow: 0 4px 12px rgba(37, 52, 67, 0.12);
+    pointer-events: none;
+}
+
+.scene-identity .eyebrow {
+    font-size: 0.72rem;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.scene-name {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+    line-height: 1.15;
+    color: var(--ink);
+}
+
+.scene-identity .stage-badge {
+    margin-top: 0;
+    width: fit-content;
+    font-size: 0.78rem;
+    padding: 0.08rem 0.5rem;
 }
 
 .pet-sprite {
@@ -288,6 +341,7 @@
     top: 8%;
     z-index: 5;
     font-size: 1.35rem;
+    pointer-events: none;
     animation: mood-rise 1.4s ease forwards;
 }
 
@@ -500,9 +554,10 @@
     position: absolute;
     left: 0.7rem;
     right: 0.7rem;
-    top: 0.7rem;
+    top: 4.4rem;
     z-index: 4;
     background: #fff3c4;
+    pointer-events: none;
 }
 
 .tts-btn {
@@ -542,13 +597,6 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
-.identity-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-}
-
 .eyebrow,
 .stage-badge {
     margin: 0;
@@ -570,21 +618,28 @@
 .stage-badge[data-stage="world_traveler"] { background: #fff3c4; }
 .stage-badge[data-stage="super_parakeet"] { background: #efe4ff; }
 
-.identity-row h2,
 .jump-block h2,
 .tab-panel h2,
-.quest-panel h2 {
+.quest-panel h2,
+.trait-panel h2 {
     margin: 0.1rem 0 0;
-    font-size: clamp(1.25rem, 3.4vw, 1.8rem);
+    font-size: clamp(1.15rem, 3.2vw, 1.55rem);
 }
 
-.rename-btn {
+.rename-btn,
+.gift-pill {
     padding: 0.45rem 0.9rem;
     border: 0;
     border-radius: 999px;
     background: #efe7d6;
     color: var(--ink);
     font-weight: 700;
+}
+
+.gift-pill {
+    justify-self: start;
+    background: #fff3c4;
+    box-shadow: 0 0 0 2px rgba(240, 162, 2, 0.35);
 }
 
 .pet-tabs {
@@ -600,6 +655,8 @@
     background: #efe7d6;
     color: var(--ink);
     font-weight: 700;
+    font-size: 0.92rem;
+    line-height: 1.15;
 }
 
 .tab-btn.is-active {
@@ -610,12 +667,23 @@
 .quest-panel,
 .jump-block,
 .parent-drawer,
-.tab-panel {
+.tab-panel,
+.trait-panel {
     padding: 0.85rem;
     border: 1px solid var(--line);
     border-radius: 1.4rem;
     background: color-mix(in srgb, var(--paper) 90%, white);
     box-shadow: var(--shadow);
+}
+
+.tab-panel {
+    display: grid;
+    gap: 0.75rem;
+}
+
+.quest-panel,
+.jump-block {
+    box-shadow: none;
 }
 
 .quest-panel h2 {
@@ -715,13 +783,47 @@
     background: #d75c47;
 }
 
+.trip-quick.is-ready,
+.trip-btn.is-ready {
+    box-shadow: 0 0 0 3px #ffe27a, 0 0 16px rgba(240, 162, 2, 0.85);
+    animation: energy-pulse 1.4s ease-in-out infinite;
+}
+
 .jump-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     margin-top: 0.8rem;
+    position: relative;
+    z-index: 2;
 }
 
 .jump-card {
+    display: flex;
+    width: 100%;
+    min-height: 48px;
     background: #3f7fd6;
+    position: relative;
+    z-index: 2;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: rgba(63, 127, 214, 0.38);
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.jump-card:active {
+    transform: scale(0.97);
+    filter: brightness(0.9);
+    background: #2f68b8;
+}
+
+.parent-drawer {
+    display: grid;
+    gap: 0.65rem;
+}
+
+.parent-drawer .rename-btn,
+.parent-drawer .checkin-btn {
+    width: 100%;
 }
 
 .parent-drawer summary {
@@ -819,6 +921,11 @@
     font-weight: 700;
 }
 
+.travel-flight[hidden] {
+    display: none !important;
+    pointer-events: none;
+}
+
 .travel-flight img {
     width: min(46vw, 10rem);
     background: transparent;
@@ -878,13 +985,26 @@
 }
 
 @media (max-width: 767px) {
-    .identity-row h2 {
-        font-size: 1.2rem;
+    .pet-main {
+        gap: 0.5rem;
     }
 
-    .quest-panel,
-    .identity-row {
-        margin-top: 0.15rem;
+    .play-layout,
+    .side-column {
+        gap: 0.5rem;
+    }
+
+    .speech-bubble {
+        padding: 0.55rem 0.7rem;
+        font-size: 0.98rem;
+    }
+
+    .core-actions .care-btn {
+        min-height: 52px;
+    }
+
+    .tab-btn {
+        min-height: 48px;
     }
 }
 
@@ -903,7 +1023,7 @@
     .shop-grid,
     .map-grid,
     .sticker-grid {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     .core-actions {
@@ -917,7 +1037,7 @@
     }
 
     .pet-tabs {
-        grid-template-columns: repeat(6, minmax(0, 1fr));
+        grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 }
 
@@ -939,6 +1059,8 @@
     .mood-float,
     .scene-particle,
     .hud-energy.is-full .energy-slots i.is-on,
+    .trip-quick.is-ready,
+    .trip-btn.is-ready,
     .travel-flight img,
     .reward-float {
         animation: none !important;

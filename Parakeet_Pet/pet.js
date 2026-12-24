@@ -18,12 +18,6 @@
 
     const SCENE_ASSETS = ['assets/room-bg.webp', 'assets/park-guell-bg.webp', 'assets/paris-bg.webp', 'assets/london-bg.webp'];
 
-    const ACCESSORY_BADGE = {
-        barcelona_hat: '🎩',
-        paris_beret: '🫐',
-        london_umbrella: '☂️'
-    };
-
     const store = window.PetState.createPetStore();
     const els = {
         name: document.getElementById('pet-name'),
@@ -35,14 +29,18 @@
         xp: document.getElementById('stat-xp'),
         xpFill: document.getElementById('xp-fill'),
         happy: document.getElementById('stat-happy'),
+        happyFill: document.getElementById('happy-fill'),
         coins: document.getElementById('stat-coins'),
         energy: document.getElementById('stat-energy'),
+        energyMeter: document.getElementById('energy-meter'),
         sync: document.getElementById('sync-pill'),
         stageBg: document.getElementById('stage-bg'),
         decor: document.getElementById('scene-decor'),
         unlockBanner: document.getElementById('unlock-banner'),
         sprite: document.getElementById('pet-sprite'),
         accessory: document.getElementById('accessory-badge'),
+        beret: document.getElementById('accessory-beret'),
+        umbrella: document.getElementById('accessory-umbrella'),
         bubble: document.getElementById('speech-bubble'),
         mute: document.getElementById('mute-toggle'),
         checkin: document.getElementById('checkin-btn'),
@@ -58,6 +56,7 @@
         shopGrid: document.getElementById('shop-grid'),
         ownedAccessories: document.getElementById('owned-accessories'),
         ownedDecorations: document.getElementById('owned-decorations'),
+        ownedStories: document.getElementById('owned-stories'),
         stickerAlbum: document.getElementById('sticker-album'),
         traitList: document.getElementById('trait-list'),
         postcardOverlay: document.getElementById('postcard-overlay'),
@@ -73,7 +72,14 @@
         checkoutPrompt: document.getElementById('checkout-prompt'),
         checkoutInput: document.getElementById('checkout-input'),
         checkoutHint: document.getElementById('checkout-hint'),
-        travelFlight: document.getElementById('travel-flight')
+        travelFlight: document.getElementById('travel-flight'),
+        snackRow: document.getElementById('snack-row'),
+        questList: document.getElementById('quest-list'),
+        questClaim: document.getElementById('quest-claim'),
+        popups: document.getElementById('reward-popups'),
+        storyOverlay: document.getElementById('story-overlay'),
+        storyTitle: document.getElementById('story-title'),
+        storyBody: document.getElementById('story-body')
     };
 
     let sleepy = false;
@@ -82,6 +88,7 @@
     let activeTab = 'care';
     let checkoutState = null;
     let openPostcardId = null;
+    let lastStats = null;
 
     function speak(text) {
         if (store.isMuted() || !text) return;
@@ -118,6 +125,26 @@
         }, 2600);
     }
 
+    function floatReward(text) {
+        if (!text || !els.popups) return;
+        const node = document.createElement('div');
+        node.className = 'reward-float';
+        node.textContent = text;
+        els.popups.appendChild(node);
+        setTimeout(() => node.remove(), 1200);
+    }
+
+    function noteRewards(state) {
+        if (!lastStats) {
+            lastStats = { coins: state.coins, energy: state.travel_energy, xp: state.intimacy_xp };
+            return;
+        }
+        if (state.coins > lastStats.coins) floatReward(`+${state.coins - lastStats.coins} 🪙`);
+        if (state.travel_energy > lastStats.energy) floatReward(`+${state.travel_energy - lastStats.energy} ⚡`);
+        if (state.intimacy_xp > lastStats.xp) floatReward(`+${state.intimacy_xp - lastStats.xp} XP`);
+        lastStats = { coins: state.coins, energy: state.travel_energy, xp: state.intimacy_xp };
+    }
+
     function stageSpeech(state) {
         const title = window.PetState.stageTitle(state.stage);
         if (state.stage === 'super_parakeet') return `I am a ${title}! Shall we fly somewhere new?`;
@@ -141,7 +168,9 @@
         window.PetState.SHOP.filter((item) => item.kind === 'decoration').forEach((item) => {
             if (!window.PetState.isDecorationPlaced(state, item.id)) return;
             const chip = document.createElement('span');
-            chip.textContent = item.emoji;
+            chip.className = 'decor-item';
+            chip.dataset.slot = item.slot || 'left';
+            chip.textContent = item.slot === 'top' ? '✨ ✨ ✨ ✨ ✨' : item.emoji;
             chip.title = item.title;
             els.decor.appendChild(chip);
         });
@@ -149,13 +178,23 @@
 
     function renderAccessory(state) {
         const id = state.equipped_accessory;
-        if (!id || id === 'barcelona_hat') {
-            els.accessory.hidden = true;
-            els.accessory.textContent = '';
-            return;
-        }
-        els.accessory.hidden = false;
-        els.accessory.textContent = ACCESSORY_BADGE[id] || '🎀';
+        els.beret.hidden = id !== 'paris_beret';
+        els.umbrella.hidden = id !== 'london_umbrella';
+        els.accessory.hidden = true;
+        els.accessory.textContent = '';
+    }
+
+    function renderQuests(state) {
+        const info = window.PetState.dailyQuestState(state);
+        els.questList.innerHTML = '';
+        info.quests.forEach((quest) => {
+            const row = document.createElement('div');
+            row.className = 'quest-item' + (info.done[quest.id] ? ' is-done' : '');
+            row.innerHTML = `<span>${info.done[quest.id] ? '✅' : '⭐'} ${quest.title}</span><small>${quest.hint}</small>`;
+            els.questList.appendChild(row);
+        });
+        els.questClaim.disabled = !info.complete || info.claimed;
+        els.questClaim.textContent = info.claimed ? 'Quest bonus collected' : 'Collect quest bonus';
     }
 
     function renderTravel(state) {
@@ -169,10 +208,17 @@
             const owned = state.postcards.includes(card.id);
             const btn = document.createElement('button');
             btn.type = 'button';
-            btn.className = 'postcard-card';
+            btn.className = 'postcard-card' + (owned ? '' : ' is-mystery');
             btn.disabled = !owned;
             btn.innerHTML = `<img src="${card.image}" alt="${owned ? card.title : 'Mystery postcard'}" width="900" height="675"><span>${owned ? card.title : 'Mystery postcard'}</span>`;
-            if (owned) btn.addEventListener('click', () => openPostcard(card.id));
+            if (!owned) {
+                const mask = document.createElement('span');
+                mask.className = 'mystery-mask';
+                mask.textContent = '?';
+                btn.appendChild(mask);
+            } else {
+                btn.addEventListener('click', () => openPostcard(card.id));
+            }
             els.postcardAlbum.appendChild(btn);
         });
     }
@@ -183,20 +229,39 @@
             const unlocked = state.unlocked_scenes.includes(scene.id);
             const btn = document.createElement('button');
             btn.type = 'button';
-            btn.className = 'map-card';
+            btn.className = 'map-card' + (unlocked ? '' : ' is-locked');
             btn.disabled = !unlocked;
-            btn.innerHTML = `<img src="${scene.image}" alt="${scene.title}" width="1024" height="640"><span>${unlocked ? scene.title : 'Locked · collect 2 postcards'}</span>`;
-            if (unlocked) {
+            btn.innerHTML = `<img src="${scene.image}" alt="${unlocked ? scene.title : 'Locked scene'}" width="1024" height="640"><span>${unlocked ? scene.title : 'Locked · collect 2 postcards'}</span>`;
+            if (!unlocked) {
+                const mask = document.createElement('span');
+                mask.className = 'mystery-mask';
+                mask.textContent = '?';
+                btn.appendChild(mask);
+            } else {
                 btn.addEventListener('click', () => flyToScene(scene.id));
             }
             els.mapGrid.appendChild(btn);
         });
     }
 
+    function shopEntries(state) {
+        const items = window.PetState.SHOP.slice();
+        if (window.PetState.allPostcardsCollected(state)) {
+            window.PetState.STORIES.forEach((story) => {
+                items.push({ ...story, kind: 'story' });
+            });
+        }
+        return items;
+    }
+
     function renderShop(state) {
         els.shopGrid.innerHTML = '';
-        window.PetState.SHOP.forEach((item) => {
-            const owned = item.kind !== 'snack' && (state.items.includes(item.id) || item.price === 0);
+        shopEntries(state).forEach((item) => {
+            const owned = item.kind !== 'snack' && (
+                state.items.includes(item.id) ||
+                item.price === 0 ||
+                (item.kind === 'story' && state.unlocked_stories.includes(item.id))
+            );
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'shop-card';
@@ -225,6 +290,21 @@
             btn.addEventListener('click', () => toggleDecor(item.id, placed));
             els.ownedDecorations.appendChild(btn);
         });
+
+        els.ownedStories.innerHTML = '<p>Bonus mini-stories</p>';
+        if (!window.PetState.allPostcardsCollected(state)) {
+            const note = document.createElement('p');
+            note.textContent = 'Collect all 9 postcards to unlock bonus mini-stories in the shop.';
+            els.ownedStories.appendChild(note);
+        }
+        window.PetState.STORIES.filter((story) => state.unlocked_stories.includes(story.id)).forEach((story) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'care-btn';
+            btn.textContent = `Read ${story.title}`;
+            btn.addEventListener('click', () => openStory(story.id));
+            els.ownedStories.appendChild(btn);
+        });
     }
 
     function renderStickers(state) {
@@ -246,7 +326,7 @@
                 const card = document.createElement('article');
                 const unlocked = state.stickers.includes(item.id);
                 card.className = 'sticker-card' + (unlocked ? '' : ' is-locked');
-                card.innerHTML = `<strong>${unlocked ? item.emoji : '❔'}</strong><span>${unlocked ? item.title : 'Keep learning'}</span>`;
+                card.innerHTML = `<strong>${unlocked ? item.emoji : '❔'}</strong><span>${unlocked ? item.title : 'Keep travelling'}</span>`;
                 grid.appendChild(card);
             });
             block.appendChild(grid);
@@ -272,6 +352,15 @@
         });
     }
 
+    function renderEnergy(state) {
+        const filled = Math.min(3, Math.max(0, state.travel_energy));
+        els.energy.textContent = String(state.travel_energy);
+        els.energyMeter.classList.toggle('is-full', state.travel_energy >= 3);
+        els.energyMeter.querySelectorAll('.energy-slots i').forEach((slot, index) => {
+            slot.classList.toggle('is-on', index < filled);
+        });
+    }
+
     function render(state, status) {
         const current = state || store.load();
         sleepy = window.PetState.isSleepy(current);
@@ -281,13 +370,15 @@
         els.title.textContent = current.pet_name;
         els.eyebrow.textContent = copy.eyebrow;
         els.stageBadge.textContent = window.PetState.stageTitle(current.stage);
-        els.level.textContent = `Level ${current.intimacy_level}`;
+        els.stageBadge.dataset.stage = current.stage;
+        els.level.textContent = `Lv ${current.intimacy_level}`;
         const into = window.PetState.xpIntoLevel(current.intimacy_xp);
         els.xp.textContent = `${into} / ${window.PetState.XP_PER_LEVEL} XP`;
         els.xpFill.style.width = `${Math.round(window.PetState.xpProgress(current.intimacy_xp) * 100)}%`;
         els.happy.textContent = String(current.happiness);
+        els.happyFill.style.width = `${current.happiness}%`;
         els.coins.textContent = String(current.coins);
-        els.energy.textContent = String(current.travel_energy);
+        renderEnergy(current);
         els.stageBg.src = scene.image;
         els.stageBg.alt = copy.alt;
         els.hat.textContent = current.wearing_hat ? '🎩 Take Hat Off' : '🎩 Mosaic Hat';
@@ -302,6 +393,7 @@
         if (sleepy && !busy) {
             els.bubble.textContent = 'I missed you! Tap me to wake up!';
         }
+        noteRewards(current);
         renderDecor(current);
         renderAccessory(current);
         renderTravel(current);
@@ -309,6 +401,7 @@
         renderShop(current);
         renderStickers(current);
         renderTraits(current);
+        renderQuests(current);
         showTab(activeTab);
     }
 
@@ -353,6 +446,11 @@
         return false;
     }
 
+    function markCareQuest() {
+        const marked = window.PetState.markDailyQuest(store.load(), 'care');
+        store.save(marked);
+    }
+
     function feed(kind) {
         if (!guardAwake()) return;
         const state = store.load();
@@ -372,6 +470,8 @@
             kind_care: true,
             meta: { food: kind }
         }, kind === 'apple' ? 'Yum! This apple is crunchy and sweet.' : 'Thank you! Seeds are my favourite snack.', SPRITES.eating);
+        markCareQuest();
+        render();
     }
 
     function petTickle() {
@@ -387,6 +487,8 @@
             kind_care: true,
             meta: {}
         }, 'That tickles! I feel so happy.', SPRITES.happy);
+        markCareQuest();
+        render();
     }
 
     function play() {
@@ -464,6 +566,15 @@
         const card = window.PetState.postcardById(id);
         if (!card) return;
         openPostcardId = id;
+        const marked = window.PetState.markDailyQuest(store.load(), 'postcard');
+        store.save(marked);
+        store.syncPush(marked, {
+            event_type: 'postcard_read',
+            source: 'travel',
+            coins_delta: 0,
+            xp_delta: 0,
+            meta: { postcard: id }
+        });
         els.postcardArt.src = card.image;
         els.postcardArt.alt = card.title;
         els.postcardTitle.textContent = card.title;
@@ -494,6 +605,7 @@
         }
         els.postcardOverlay.hidden = false;
         speak(card.story);
+        render();
     }
 
     function answerPostcardQuestion(index, choice) {
@@ -509,10 +621,12 @@
             source: 'travel',
             coins_delta: result.bonus,
             xp_delta: 0,
-            meta: { postcard: openPostcardId }
+            meta: { postcard: openPostcardId, replay: Boolean(result.replay) }
         });
         render(saved);
-        els.postcardHint.textContent = `Yes! Paco found a bonus sticker and +${result.bonus} coins.`;
+        els.postcardHint.textContent = result.bonus
+            ? `Yes! Paco found a bonus sticker and +${result.bonus} coins.`
+            : 'Yes! Well read. You already earned the coins for this question.';
         speak('Yes! Well read.');
     }
 
@@ -521,6 +635,7 @@
         const state = store.load();
         if (!window.PetState.canTravel(state)) {
             say('Play a learning game to collect 3 Travel Energy, then I can fly!', idleSprite(state));
+            showTab('travel');
             return;
         }
         busy = true;
@@ -558,7 +673,13 @@
         const item = window.PetState.shopItem(itemId);
         const state = store.load();
         if (!item) return;
-        if (item.price === 0 || (item.kind !== 'snack' && state.items.includes(item.id))) {
+        if (item.kind === 'story' || item.body) {
+            if (state.unlocked_stories.includes(item.id)) {
+                openStory(item.id);
+                return;
+            }
+        }
+        if (item.price === 0 || (item.kind !== 'snack' && item.kind !== 'story' && !item.body && state.items.includes(item.id))) {
             if (item.kind === 'accessory') wearAccessory(item.id);
             if (item.kind === 'decoration') toggleDecor(item.id, window.PetState.isDecorationPlaced(state, item.id));
             return;
@@ -568,11 +689,7 @@
             return;
         }
         const kind = item.price <= 10 ? 'altogether' : 'change';
-        const challenge = window.PetState.makeCheckoutChallenge(item, kind === 'change' ? { kind: 'change', paid: 20 } : { kind: 'altogether', extraPrice: 0 });
-        if (kind === 'altogether' && challenge.extraPrice === 0) {
-            challenge.prompt = `How much altogether? This ${item.title} costs ${item.price} coins.`;
-            challenge.answer = item.price;
-        }
+        const challenge = window.PetState.makeCheckoutChallenge(item, kind === 'change' ? { kind: 'change', paid: 20 } : { kind: 'altogether' });
         checkoutState = { item, challenge };
         els.checkoutItem.textContent = `${item.emoji} ${item.title} · ${item.price} coins`;
         els.checkoutPrompt.textContent = challenge.prompt;
@@ -599,6 +716,7 @@
         checkoutState = null;
         render(saved);
         say(speech || `Thank you! I love my ${result.item.title}.`, result.item.kind === 'snack' ? SPRITES.eating : SPRITES.excited);
+        if (result.item.body) openStory(result.item.id);
     }
 
     function submitCheckout(event) {
@@ -645,6 +763,33 @@
             meta: { placed: !placed }
         });
         render(saved);
+    }
+
+    function openStory(id) {
+        const story = window.PetState.storyById(id);
+        if (!story) return;
+        els.storyTitle.textContent = story.title;
+        els.storyBody.textContent = story.body;
+        els.storyOverlay.hidden = false;
+        speak(story.body);
+    }
+
+    function claimQuests() {
+        const result = window.PetState.claimDailyQuests(store.load());
+        if (!result.ok) {
+            say('Finish today\'s gentle quests, then collect a small bonus. Missing a day is okay!', idleSprite(store.load()));
+            return;
+        }
+        const saved = store.save(result.state);
+        store.syncPush(saved, {
+            event_type: 'daily_quests',
+            source: 'quests',
+            coins_delta: result.coins,
+            xp_delta: result.xp,
+            meta: { date: window.PetState.localDateKey() }
+        });
+        render(saved);
+        say('Lovely day! Here is a small quest bonus.', SPRITES.excited);
     }
 
     function openRename() {
@@ -715,16 +860,25 @@
     document.querySelectorAll('.tab-btn').forEach((btn) => {
         btn.addEventListener('click', () => showTab(btn.getAttribute('data-tab')));
     });
+    document.getElementById('feed-btn').addEventListener('click', () => {
+        els.snackRow.hidden = !els.snackRow.hidden;
+    });
     document.getElementById('feed-apple').addEventListener('click', () => feed('apple'));
     document.getElementById('feed-seeds').addEventListener('click', () => feed('seeds'));
     document.getElementById('pet-tickle').addEventListener('click', petTickle);
     document.getElementById('toggle-hat').addEventListener('click', toggleHat);
     document.getElementById('play-btn').addEventListener('click', play);
     document.getElementById('checkin-btn').addEventListener('click', checkIn);
+    document.getElementById('travel-quick').addEventListener('click', () => {
+        showTab('travel');
+        if (window.PetState.canTravel(store.load())) sendTrip();
+        else say('Play a learning game to collect 3 Travel Energy, then I can fly!', idleSprite(store.load()));
+    });
     document.getElementById('pet-hit').addEventListener('click', () => {
         if (sleepy) wakeUp();
         else petTickle();
     });
+    document.getElementById('speech-tts').addEventListener('click', () => speak(els.bubble.textContent));
     document.getElementById('rename-btn').addEventListener('click', openRename);
     document.getElementById('rename-cancel').addEventListener('click', closeRename);
     els.renameForm.addEventListener('submit', saveRename);
@@ -744,9 +898,12 @@
     els.tripBtn.addEventListener('click', sendTrip);
     document.getElementById('postcard-speak').addEventListener('click', () => speak(els.postcardStory.textContent));
     document.getElementById('postcard-close').addEventListener('click', () => { els.postcardOverlay.hidden = true; });
+    document.getElementById('story-speak').addEventListener('click', () => speak(els.storyBody.textContent));
+    document.getElementById('story-close').addEventListener('click', () => { els.storyOverlay.hidden = true; });
     els.checkoutForm.addEventListener('submit', submitCheckout);
     document.getElementById('checkout-skip').addEventListener('click', skipCheckout);
     document.getElementById('checkout-cancel').addEventListener('click', () => { els.checkoutOverlay.hidden = true; });
+    els.questClaim.addEventListener('click', claimQuests);
 
     store.onChange(render);
 
@@ -772,5 +929,10 @@
 
     document.addEventListener('visibilitychange', () => {
         if (!document.hidden) store.syncFromCloud().then((state) => render(state, store.getStatus()));
+    });
+
+    SCENE_ASSETS.forEach((src) => {
+        const img = new Image();
+        img.src = src;
     });
 })();

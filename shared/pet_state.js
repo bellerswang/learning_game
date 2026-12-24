@@ -9,8 +9,14 @@
     const CHECKIN_COINS = 15;
     const TRAVEL_COST = 3;
     const ROUND_COINS = 10;
+    const ROUND_XP = 15;
     const CHECKOUT_BONUS_COINS = 2;
     const POSTCARD_BONUS_COINS = 4;
+    const QUEST_BONUS_COINS = 6;
+    const QUEST_BONUS_XP = 8;
+    const QUIZ_PREFIX = 'quiz:';
+    const QUEST_PREFIX = 'quest:';
+    const STORY_PREFIX = 'story:';
     const SLEEP_AFTER_MS = 48 * 60 * 60 * 1000;
     const SUPABASE_URL = 'https://bcvtxmlzdqqmwmxntqoi.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_QuPDnIuCaC9-dGv6TrT_qA_yV_HjfGS';
@@ -160,11 +166,47 @@
         { id: 'churros', kind: 'snack', title: 'Churros', price: 8, emoji: '🥖' },
         { id: 'croissant', kind: 'snack', title: 'Croissant', price: 8, emoji: '🥐' },
         { id: 'barcelona_hat', kind: 'accessory', title: 'Barcelona Mosaic Hat', price: 0, emoji: '🎩' },
-        { id: 'paris_beret', kind: 'accessory', title: 'Paris Beret', price: 15, emoji: '🫐' },
+        { id: 'paris_beret', kind: 'accessory', title: 'Paris Beret', price: 15, emoji: '🧢' },
         { id: 'london_umbrella', kind: 'accessory', title: 'London Umbrella', price: 15, emoji: '☂️' },
-        { id: 'flower_pot', kind: 'decoration', title: 'Flower Pot', price: 12, emoji: '🪴' },
-        { id: 'star_fairy_lights', kind: 'decoration', title: 'Star Fairy Lights', price: 18, emoji: '✨' },
-        { id: 'mini_kite', kind: 'decoration', title: 'Mini Kite', price: 14, emoji: '🪁' }
+        { id: 'barcelona_melon', kind: 'snack', title: 'Barcelona Melon', price: 12, emoji: '🍈' },
+        { id: 'paris_macaron', kind: 'snack', title: 'Paris Macaron', price: 12, emoji: '🍪' },
+        { id: 'london_scone', kind: 'snack', title: 'London Scone', price: 12, emoji: '🫖' },
+        { id: 'flower_pot', kind: 'decoration', title: 'Flower Pot', price: 12, emoji: '🪴', slot: 'left' },
+        { id: 'star_fairy_lights', kind: 'decoration', title: 'Star Fairy Lights', price: 18, emoji: '✨', slot: 'top' },
+        { id: 'mini_kite', kind: 'decoration', title: 'Mini Kite', price: 14, emoji: '🪁', slot: 'sky' },
+        { id: 'autumn_garland', kind: 'decoration', title: 'Autumn Leaves Garland', price: 28, emoji: '🍂', slot: 'garland' },
+        { id: 'winter_snow_globe', kind: 'decoration', title: 'Winter Snow Globe', price: 32, emoji: '❄️', slot: 'right' },
+        { id: 'spring_blossom', kind: 'decoration', title: 'Spring Blossom Branch', price: 30, emoji: '🌸', slot: 'branch' }
+    ];
+
+    const STORIES = [
+        {
+            id: 'story_balcony_moon',
+            title: 'Moon over the balcony',
+            price: 20,
+            emoji: '🌙',
+            body: 'When the Barcelona sky turned violet, Paco stayed awake on the mosaic rail. The moon made the tiles glow like little lanterns. He whispered a goodnight song for May and tucked his beak under one warm wing.'
+        },
+        {
+            id: 'story_guell_song',
+            title: 'A song in Park Güell',
+            price: 22,
+            emoji: '🎶',
+            body: 'In Park Güell, Paco found a quiet mosaic bench. He listened to the city hum, then sang a small bright song for the dragon lizard. The broken tiles sparkled as if they were clapping along.'
+        },
+        {
+            id: 'story_seine_lights',
+            title: 'Lights on the Seine',
+            price: 24,
+            emoji: '✨',
+            body: 'By the Seine, Paris lights danced on the water. Paco watched a boat slip under the bridge and promised to bring May a story instead of a souvenir. The Eiffel Tower blinked once, as if it had heard him.'
+        }
+    ];
+
+    const DAILY_QUESTS = [
+        { id: 'learn', title: 'Complete 1 learning round', hint: 'Play any learning game.' },
+        { id: 'postcard', title: 'Read 1 postcard', hint: 'Open a collected postcard.' },
+        { id: 'care', title: 'Give Paco a snack or pet', hint: 'Feed or tickle Paco.' }
     ];
 
     const STAGE_TITLES = {
@@ -283,7 +325,104 @@
     }
 
     function shopItem(id) {
-        return SHOP.find((item) => item.id === id) || null;
+        return SHOP.find((item) => item.id === id) || STORIES.find((item) => item.id === id) || null;
+    }
+
+    function storyById(id) {
+        return STORIES.find((item) => item.id === id) || null;
+    }
+
+    function quizKey(postcardId, questionIndex) {
+        return `${postcardId}:${questionIndex}`;
+    }
+
+    function quizToken(postcardId, questionIndex) {
+        return QUIZ_PREFIX + quizKey(postcardId, questionIndex);
+    }
+
+    function questToken(dateKey, questId) {
+        return `${QUEST_PREFIX}${dateKey}:${questId}`;
+    }
+
+    function storyToken(storyId) {
+        return STORY_PREFIX + storyId;
+    }
+
+    function isMetaItem(id) {
+        const value = String(id || '');
+        return value.startsWith(QUIZ_PREFIX) || value.startsWith(QUEST_PREFIX) || value.startsWith(STORY_PREFIX);
+    }
+
+    function shopOwnedIds(items) {
+        return (items || []).filter((id) => !isMetaItem(id));
+    }
+
+    function answeredQuizzesFrom(items, extra) {
+        const fromItems = (items || [])
+            .filter((id) => String(id).startsWith(QUIZ_PREFIX))
+            .map((id) => String(id).slice(QUIZ_PREFIX.length));
+        return uniqueIds([].concat(fromItems, extra || []));
+    }
+
+    function storiesFrom(items, extra) {
+        const fromItems = (items || [])
+            .filter((id) => String(id).startsWith(STORY_PREFIX))
+            .map((id) => String(id).slice(STORY_PREFIX.length));
+        return uniqueIds([].concat(fromItems, extra || []));
+    }
+
+    function allPostcardsCollected(state) {
+        return POSTCARDS.every((card) => (state.postcards || []).includes(card.id));
+    }
+
+    function nextCitySticker(state, city) {
+        return STICKERS.find((item) => item.city === city && !(state.stickers || []).includes(item.id)) || null;
+    }
+
+    function nextAnyCitySticker(state) {
+        const cities = ['barcelona', 'paris', 'london'];
+        for (const city of cities) {
+            const sticker = nextCitySticker(state, city);
+            if (sticker) return sticker;
+        }
+        return null;
+    }
+
+    function dailyQuestState(state, date) {
+        const day = localDateKey(date);
+        const items = state && state.items ? state.items : [];
+        const done = {};
+        DAILY_QUESTS.forEach((quest) => {
+            done[quest.id] = items.includes(questToken(day, quest.id));
+        });
+        const claimed = items.includes(questToken(day, 'claimed'));
+        const complete = DAILY_QUESTS.every((quest) => done[quest.id]);
+        return { date: day, done, claimed, complete, quests: DAILY_QUESTS };
+    }
+
+    function markDailyQuest(state, questId, date) {
+        const next = normalizeState(state);
+        const day = localDateKey(date);
+        const token = questToken(day, questId);
+        if (!next.items.includes(token)) next.items.push(token);
+        return normalizeState(next);
+    }
+
+    function claimDailyQuests(state, date) {
+        const current = normalizeState(state);
+        const info = dailyQuestState(current, date);
+        if (!info.complete || info.claimed) {
+            return { ok: false, state: current, coins: 0, xp: 0 };
+        }
+        current.items.push(questToken(info.date, 'claimed'));
+        current.coins += QUEST_BONUS_COINS;
+        current.intimacy_xp += QUEST_BONUS_XP;
+        return {
+            ok: true,
+            state: normalizeState(current),
+            coins: QUEST_BONUS_COINS,
+            xp: QUEST_BONUS_XP
+        };
     }
 
     function sceneById(id) {
@@ -331,7 +470,9 @@
             decorations: [],
             traits: { curious: 0, clever: 0, kind: 0 },
             stage: 'baby_chick',
-            equipped_accessory: null
+            equipped_accessory: null,
+            answered_quizzes: [],
+            unlocked_stories: []
         };
     }
 
@@ -341,6 +482,16 @@
         const xp = clampInt(raw.intimacy_xp, 0, 1000000, 0);
         const name = String(raw.pet_name || 'Paco').trim().slice(0, 18) || 'Paco';
         const items = parseItems(raw.items);
+        const extraQuizzes = parseList(raw.answered_quizzes, []);
+        extraQuizzes.forEach((key) => {
+            const token = String(key).startsWith(QUIZ_PREFIX) ? String(key) : QUIZ_PREFIX + key;
+            if (!items.includes(token)) items.push(token);
+        });
+        const extraStories = parseList(raw.unlocked_stories, []);
+        extraStories.forEach((id) => {
+            const token = String(id).startsWith(STORY_PREFIX) ? String(id) : STORY_PREFIX + id;
+            if (!items.includes(token)) items.push(token);
+        });
         const postcards = parseList(raw.postcards, []);
         const stickers = parseList(raw.stickers, []);
         const decorations = parseList(raw.decorations, []);
@@ -364,7 +515,9 @@
             decorations,
             traits: parseTraits(raw.traits),
             stage: 'baby_chick',
-            equipped_accessory: raw.equipped_accessory ? String(raw.equipped_accessory) : null
+            equipped_accessory: raw.equipped_accessory ? String(raw.equipped_accessory) : null,
+            answered_quizzes: answeredQuizzesFrom(items, extraQuizzes),
+            unlocked_stories: storiesFrom(items, extraStories)
         };
         draft.unlocked_scenes = unlockedScenesFor(draft);
         if (!draft.unlocked_scenes.includes(draft.current_scene)) {
@@ -425,7 +578,9 @@
             stickers: unionIds(local.stickers, remote.stickers),
             decorations: unionIds(local.decorations, remote.decorations),
             traits: maxTraits(local.traits, remote.traits),
-            equipped_accessory: newer.equipped_accessory
+            equipped_accessory: newer.equipped_accessory,
+            answered_quizzes: unionIds(local.answered_quizzes, remote.answered_quizzes),
+            unlocked_stories: unionIds(local.unlocked_stories, remote.unlocked_stories)
         };
         return normalizeState(mergedDraft, now);
     }
@@ -456,7 +611,7 @@
     }
 
     function nextLearningSticker(state) {
-        return STICKERS.find((item) => !(state.stickers || []).includes(item.id)) || null;
+        return nextAnyCitySticker(state);
     }
 
     function canTravel(state) {
@@ -479,11 +634,17 @@
         const beforeScenes = current.unlocked_scenes.slice();
         current.travel_energy = Math.max(0, current.travel_energy - TRAVEL_COST);
         const postcard = pickPostcard(current, opts.postcardId);
+        let droppedSticker = null;
         if (postcard) {
             current.postcards = unionIds(current.postcards, [postcard.id]);
             if (postcard.sticker) current.stickers = unionIds(current.stickers, [postcard.sticker]);
+            droppedSticker = nextCitySticker(current, postcard.city);
+            if (droppedSticker) current.stickers = unionIds(current.stickers, [droppedSticker.id]);
+            else if (postcard.sticker) droppedSticker = STICKERS.find((item) => item.id === postcard.sticker) || null;
         } else {
             current.coins += 5;
+            droppedSticker = nextAnyCitySticker(current);
+            if (droppedSticker) current.stickers = unionIds(current.stickers, [droppedSticker.id]);
         }
         current.unlocked_scenes = unlockedScenesFor(current);
         const unlockedScene = current.unlocked_scenes.find((id) => !beforeScenes.includes(id)) || null;
@@ -492,6 +653,7 @@
             state: normalizeState(current),
             postcard,
             unlockedScene,
+            sticker: droppedSticker,
             duplicate: !postcard
         };
     }
@@ -510,14 +672,43 @@
                 prompt: `You pay ${paid} coins — how much change?`
             };
         }
-        const extraPrice = Math.max(0, Math.floor(Number(opts.extraPrice) || 0));
+        let extraPrice = Math.max(0, Math.floor(Number(opts.extraPrice) || 0));
+        let partner = opts.partnerId ? shopItem(opts.partnerId) : null;
+        let quantity = Math.max(1, Math.floor(Number(opts.quantity) || 0));
+        if (!extraPrice && !partner && quantity < 2) {
+            const snacks = SHOP.filter((entry) => entry.kind === 'snack' && (!shop || entry.id !== shop.id));
+            if (shop && shop.kind === 'snack' && shop.price <= 8) {
+                quantity = 2;
+            } else if (snacks.length) {
+                partner = snacks[(shop && shop.id ? shop.id.length : 0) % snacks.length];
+            } else {
+                quantity = 2;
+            }
+        }
+        if (quantity >= 2 && shop) {
+            extraPrice = price * (quantity - 1);
+            const total = price * quantity;
+            return {
+                kind: 'altogether',
+                extraPrice,
+                price,
+                quantity,
+                partner: null,
+                answer: total,
+                prompt: `${quantity} × ${shop.title} (${price} coins each). How much altogether?`
+            };
+        }
+        if (partner) extraPrice = partner.price;
         const total = price + extraPrice;
+        const partnerTitle = partner ? partner.title : 'a snack';
         return {
             kind: 'altogether',
             extraPrice,
             price,
+            quantity: 1,
+            partner: partner,
             answer: total,
-            prompt: extraPrice ? `How much altogether? ${price} + ${extraPrice}` : 'How much altogether?'
+            prompt: `${shop ? shop.title : 'This item'} is ${price} coins and ${partnerTitle} is ${extraPrice} coins. How much altogether?`
         };
     }
 
@@ -527,6 +718,11 @@
         if (!next.items.includes(item.id)) next.items.push(item.id);
         if (item.kind === 'decoration' && !next.decorations.includes(item.id)) {
             next.decorations.push(item.id);
+        }
+        if (item.body || storyById(item.id)) {
+            const token = storyToken(item.id);
+            if (!next.items.includes(token)) next.items.push(token);
+            next.unlocked_stories = storiesFrom(next.items, next.unlocked_stories);
         }
         if (item.kind === 'snack') {
             next.happiness = Math.min(100, next.happiness + 8);
@@ -544,7 +740,11 @@
         if (item.price > 0 && current.coins < item.price) {
             return { ok: false, state: current, error: 'Need more coins' };
         }
-        if (item.kind !== 'snack' && current.items.includes(item.id) && item.price > 0) {
+        if (storyById(item.id) && !allPostcardsCollected(current)) {
+            return { ok: false, state: current, error: 'Collect every postcard to unlock stories' };
+        }
+        const storyOwned = storyById(item.id) && current.unlocked_stories.includes(item.id);
+        if (item.kind !== 'snack' && (current.items.includes(item.id) || storyOwned) && item.price > 0) {
             return { ok: false, state: current, error: 'Already owned' };
         }
         current.coins -= item.price;
@@ -604,10 +804,18 @@
         if (String(given) !== String(question.answer)) {
             return { ok: false, state: current, hint: 'Good try! Have another look!' };
         }
-        current.coins += POSTCARD_BONUS_COINS;
-        current.traits.curious += 1;
+        const key = quizKey(postcardId, questionIndex);
+        const already = (current.answered_quizzes || []).includes(key);
+        let bonus = 0;
+        if (!already) {
+            current.coins += POSTCARD_BONUS_COINS;
+            current.traits.curious += 1;
+            current.items = unionIds(current.items, [quizToken(postcardId, questionIndex)]);
+            current.answered_quizzes = unionIds(current.answered_quizzes, [key]);
+            bonus = POSTCARD_BONUS_COINS;
+        }
         if (card.sticker) current.stickers = unionIds(current.stickers, [card.sticker]);
-        return { ok: true, state: normalizeState(current), bonus: POSTCARD_BONUS_COINS };
+        return { ok: true, state: normalizeState(current), bonus, replay: already };
     }
 
     function equipAccessory(state, accessoryId) {
@@ -904,8 +1112,14 @@
         CHECKIN_COINS,
         TRAVEL_COST,
         ROUND_COINS,
+        ROUND_XP,
         CHECKOUT_BONUS_COINS,
         POSTCARD_BONUS_COINS,
+        QUEST_BONUS_COINS,
+        QUEST_BONUS_XP,
+        QUIZ_PREFIX,
+        QUEST_PREFIX,
+        STORY_PREFIX,
         SLEEP_AFTER_MS,
         SUPABASE_URL,
         SUPABASE_KEY,
@@ -913,6 +1127,8 @@
         POSTCARDS,
         STICKERS,
         SHOP,
+        STORIES,
+        DAILY_QUESTS,
         DEFAULT_TRAITS,
         defaultState,
         normalizeState,
@@ -934,11 +1150,21 @@
         addTrait,
         grantSticker,
         nextLearningSticker,
+        nextCitySticker,
+        nextAnyCitySticker,
         canTravel,
         sendOnTrip,
         postcardById,
         shopItem,
+        storyById,
         sceneById,
+        quizKey,
+        isMetaItem,
+        shopOwnedIds,
+        allPostcardsCollected,
+        dailyQuestState,
+        markDailyQuest,
+        claimDailyQuests,
         cityPostcardCount,
         makeCheckoutChallenge,
         buyItem,

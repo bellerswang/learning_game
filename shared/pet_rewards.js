@@ -3,12 +3,28 @@
 
     const PetState = root.PetState || (typeof require === 'function' ? require('./pet_state.js') : null);
     const ROUND_COINS = 10;
+    const ROUND_ENERGY = 1;
     let store = null;
     let toastTimer = null;
+
+    const CURIOUS_SOURCES = ['word-match', 'word_match', 'sentence-lab', 'sentence_lab', 'facts-portal', 'facts_portal'];
+    const CLEVER_SOURCES = ['smart-blocks', 'smart_blocks', 'money-shop', 'money_shop', 'time-monster', 'time_monster'];
 
     function getStore() {
         if (!store && PetState) store = PetState.createPetStore();
         return store;
+    }
+
+    function setStore(next) {
+        store = next || null;
+        return store;
+    }
+
+    function traitForSource(source) {
+        const key = String(source || '').toLowerCase();
+        if (CURIOUS_SOURCES.includes(key)) return 'curious';
+        if (CLEVER_SOURCES.includes(key)) return 'clever';
+        return null;
     }
 
     function ensureToastStyles() {
@@ -81,19 +97,37 @@
     }
 
     function awardRound(source, label) {
-        return awardCoins({
-            amount: ROUND_COINS,
+        const petStore = getStore();
+        if (!petStore || !PetState) return petStore ? petStore.load() : null;
+        const state = petStore.load();
+        state.coins += ROUND_COINS;
+        state.travel_energy = Math.max(0, (state.travel_energy || 0) + ROUND_ENERGY);
+        const trait = traitForSource(source);
+        if (trait) state.traits[trait] = (state.traits[trait] || 0) + 1;
+        const sticker = PetState.nextLearningSticker(state);
+        if (sticker) state.stickers = PetState.unionIds(state.stickers, [sticker.id]);
+        const saved = petStore.save(state);
+        const nice = label ? ` · ${label}` : '';
+        showToast(`🦜 +${ROUND_COINS} coins for Paco! +1 Travel Energy${nice}`);
+        petStore.syncPush(saved, {
+            event_type: 'award_round',
             source: source || 'game',
-            label: label || 'Great work'
+            coins_delta: ROUND_COINS,
+            xp_delta: 0,
+            meta: { label: label || '', travel_energy: ROUND_ENERGY, trait: trait || '' }
         });
+        return saved;
     }
 
     const api = {
         ROUND_COINS,
+        ROUND_ENERGY,
         awardCoins,
         awardRound,
         showToast,
-        getStore
+        getStore,
+        setStore,
+        traitForSource
     };
 
     if (typeof module === 'object' && module.exports) {

@@ -52,6 +52,8 @@
         bubble: document.getElementById('speech-bubble'),
         mute: document.getElementById('mute-toggle'),
         checkin: document.getElementById('checkin-btn'),
+        checkinPill: document.getElementById('checkin-pill'),
+        travelQuick: document.getElementById('travel-quick'),
         hat: document.getElementById('toggle-hat'),
         overlay: document.getElementById('rename-overlay'),
         renameForm: document.getElementById('rename-form'),
@@ -93,24 +95,112 @@
     let sleepy = false;
     let spriteTimer = null;
     let busy = false;
-    let activeTab = 'care';
+    let activeTab = 'learn';
     let checkoutState = null;
     let openPostcardId = null;
     let lastStats = null;
     let idleTimer = null;
     let zzzTimer = null;
+    let audioCtx = null;
+    let cachedVoices = [];
     const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const IDLE_MOVES = ['is-tilting', 'is-hopping', 'is-fluttering', 'mood'];
     const MOOD_ICONS = ['♪', '✨', '💛'];
+    const PREFERRED_VOICES = [
+        'Serena',
+        'Daniel',
+        'Martha',
+        'Arthur',
+        'Kate',
+        'Google UK English Female',
+        'Google UK English Male'
+    ];
+
+    function unlockAudio() {
+        try {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return;
+            if (!audioCtx) audioCtx = new AC();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        } catch (_) { /* Audio is optional */ }
+    }
+
+    function tone(ctx, freq, start, dur, type, gainValue) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type || 'sine';
+        osc.frequency.setValueAtTime(freq, start);
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(gainValue || 0.12, start + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + dur + 0.02);
+    }
+
+    function playSfx(kind) {
+        if (store.isMuted()) return;
+        try {
+            unlockAudio();
+            if (!audioCtx) return;
+            const now = audioCtx.currentTime;
+            if (kind === 'chirp') {
+                tone(audioCtx, 1480, now, 0.09, 'triangle', 0.11);
+                tone(audioCtx, 1960, now + 0.1, 0.12, 'triangle', 0.1);
+            } else if (kind === 'crunch') {
+                tone(audioCtx, 420, now, 0.05, 'square', 0.05);
+                tone(audioCtx, 280, now + 0.05, 0.06, 'square', 0.045);
+                tone(audioCtx, 510, now + 0.11, 0.05, 'triangle', 0.06);
+            } else if (kind === 'chime') {
+                tone(audioCtx, 784, now, 0.22, 'sine', 0.09);
+                tone(audioCtx, 1174, now + 0.08, 0.28, 'sine', 0.07);
+            } else if (kind === 'coin') {
+                tone(audioCtx, 1318, now, 0.08, 'square', 0.06);
+                tone(audioCtx, 1760, now + 0.07, 0.12, 'triangle', 0.08);
+            } else if (kind === 'melody') {
+                tone(audioCtx, 523, now, 0.12, 'triangle', 0.09);
+                tone(audioCtx, 659, now + 0.12, 0.12, 'triangle', 0.09);
+                tone(audioCtx, 784, now + 0.24, 0.12, 'triangle', 0.1);
+                tone(audioCtx, 1046, now + 0.36, 0.2, 'triangle', 0.1);
+            }
+        } catch (_) { /* Sound is optional */ }
+    }
+
+    function refreshVoices() {
+        try {
+            if (!('speechSynthesis' in window)) return;
+            cachedVoices = window.speechSynthesis.getVoices() || [];
+        } catch (_) {
+            cachedVoices = [];
+        }
+    }
+
+    function pickVoice() {
+        const voices = cachedVoices.length ? cachedVoices : [];
+        for (let i = 0; i < PREFERRED_VOICES.length; i += 1) {
+            const wanted = PREFERRED_VOICES[i].toLowerCase();
+            const match = voices.find((voice) => String(voice.name || '').toLowerCase().includes(wanted));
+            if (match) return match;
+        }
+        return voices.find((voice) => /^en-GB/i.test(voice.lang))
+            || voices.find((voice) => /^en[-_]?GB/i.test(voice.lang))
+            || voices.find((voice) => /^en/i.test(voice.lang))
+            || null;
+    }
 
     function speak(text) {
         if (store.isMuted() || !text) return;
         try {
             if (!('speechSynthesis' in window)) return;
+            refreshVoices();
+            window.speechSynthesis.cancel();
             const utter = new SpeechSynthesisUtterance(text);
             utter.lang = 'en-GB';
-            utter.rate = 0.88;
-            window.speechSynthesis.cancel();
+            utter.rate = 0.95;
+            utter.pitch = 1.08;
+            const voice = pickVoice();
+            if (voice) utter.voice = voice;
             window.speechSynthesis.speak(utter);
         } catch (_) { /* Voice is optional */ }
     }
@@ -276,9 +366,15 @@
             lastStats = { coins: state.coins, energy: state.travel_energy, xp: state.intimacy_xp };
             return;
         }
-        if (state.coins > lastStats.coins) floatReward(`+${state.coins - lastStats.coins} 🪙`);
+        if (state.coins > lastStats.coins) {
+            floatReward(`+${state.coins - lastStats.coins} 🪙`);
+            playSfx('coin');
+        }
         if (state.travel_energy > lastStats.energy) floatReward(`+${state.travel_energy - lastStats.energy} ⚡`);
         if (state.intimacy_xp > lastStats.xp) floatReward(`+${state.intimacy_xp - lastStats.xp} XP`);
+        if (window.PetState.levelFromXp(state.intimacy_xp) > window.PetState.levelFromXp(lastStats.xp)) {
+            playSfx('melody');
+        }
         lastStats = { coins: state.coins, energy: state.travel_energy, xp: state.intimacy_xp };
     }
 
@@ -337,6 +433,8 @@
     function renderTravel(state) {
         const ready = window.PetState.canTravel(state);
         els.tripBtn.disabled = !ready;
+        els.tripBtn.classList.toggle('is-ready', ready);
+        if (els.travelQuick) els.travelQuick.classList.toggle('is-ready', ready);
         els.tripHint.textContent = ready
             ? 'Paco has enough Travel Energy for a trip!'
             : `Paco has ${state.travel_energy} Travel Energy. Collect 3 to fly.`;
@@ -522,6 +620,7 @@
         const canCheck = window.PetState.canCheckIn(current);
         els.checkin.disabled = !canCheck;
         els.checkin.textContent = canCheck ? '🌞 Daily Check-in · +15 coins' : '🌞 Checked in today';
+        if (els.checkinPill) els.checkinPill.hidden = !canCheck;
         const sync = status || store.getStatus();
         els.sync.textContent = sync === 'synced' ? '☁️ Synced' : sync === 'syncing' ? '☁️ Syncing…' : '📱 Offline saved';
         els.mute.setAttribute('aria-pressed', String(store.isMuted()));
@@ -623,6 +722,7 @@
             say(result.speech, idleSprite(store.load()));
             return;
         }
+        playSfx('crunch');
         finishCare(result, 'feed', kind);
         markCareQuest();
         render();
@@ -631,6 +731,7 @@
     function petTickle() {
         if (!guardAwake()) return;
         const result = window.PetState.applyCare(store.load(), 'pet');
+        playSfx('chime');
         finishCare(result, 'pet', 'tickle');
         markCareQuest();
         render();
@@ -639,6 +740,7 @@
     function play() {
         if (!guardAwake()) return;
         const result = window.PetState.applyCare(store.load(), 'play');
+        playSfx('chirp');
         finishCare(result, 'play', 'pet');
     }
 
@@ -775,6 +877,7 @@
             return;
         }
         busy = true;
+        playSfx('melody');
         els.travelFlight.hidden = false;
         els.sprite.classList.add('is-flying');
         setTimeout(() => {
@@ -1005,12 +1108,14 @@
     document.getElementById('toggle-hat').addEventListener('click', toggleHat);
     els.playBtn.addEventListener('click', play);
     document.getElementById('checkin-btn').addEventListener('click', checkIn);
+    if (els.checkinPill) els.checkinPill.addEventListener('click', checkIn);
     document.getElementById('travel-quick').addEventListener('click', () => {
         showTab('travel');
         if (window.PetState.canTravel(store.load())) sendTrip();
         else say('Play a learning game to collect 3 Travel Energy, then I can fly!', idleSprite(store.load()));
     });
     document.getElementById('pet-hit').addEventListener('click', () => {
+        playSfx('chirp');
         if (sleepy) wakeUp();
         else petTickle();
     });
@@ -1040,6 +1145,14 @@
     document.getElementById('checkout-skip').addEventListener('click', skipCheckout);
     document.getElementById('checkout-cancel').addEventListener('click', () => { els.checkoutOverlay.hidden = true; });
     els.questClaim.addEventListener('click', claimQuests);
+
+    ['pointerdown', 'touchstart', 'click'].forEach((type) => {
+        document.addEventListener(type, unlockAudio, { passive: true });
+    });
+    refreshVoices();
+    if (window.speechSynthesis) {
+        window.speechSynthesis.addEventListener('voiceschanged', refreshVoices);
+    }
 
     store.onChange(render);
 

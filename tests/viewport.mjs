@@ -162,25 +162,51 @@ async function main() {
       assertClean(`Paco ${viewport.name}`, paco);
       const sceneOk = await page.$eval('#stage-bg', (img) => img.naturalWidth > 0);
       if (!sceneOk) throw new Error(`Paco scene image failed on ${viewport.name}`);
+      const tabLabels = await page.$$eval('.pet-tabs .tab-btn', (btns) => btns.map((btn) => btn.textContent.trim()));
+      if (tabLabels.length !== 3 || tabLabels[0] !== 'Learn & Quests' || tabLabels[1] !== 'Travel & Album' || tabLabels[2] !== 'Shop') {
+        throw new Error(`Paco tabs look wrong on ${viewport.name}: ${tabLabels.join(' | ')}`);
+      }
+      await page.click('#tab-learn');
+      await page.waitForSelector('#panel-learn:not([hidden]) .jump-card');
+      const jumpHits = await page.$$eval('.jump-block .jump-card', (links) => links.map((link) => {
+        link.scrollIntoView({ block: 'center', inline: 'nearest' });
+        const rect = link.getBoundingClientRect();
+        const x = rect.left + rect.width / 2;
+        const y = rect.top + rect.height / 2;
+        const hit = document.elementFromPoint(x, y);
+        return {
+          href: link.getAttribute('href'),
+          height: rect.height,
+          tag: link.tagName,
+          hitOk: Boolean(hit && (hit === link || link.contains(hit)))
+        };
+      }));
+      if (jumpHits.length < 6) throw new Error(`Paco learning links missing on ${viewport.name}`);
+      for (const hit of jumpHits) {
+        if (hit.tag !== 'A' || !hit.href) throw new Error(`Paco learning link is not a real anchor on ${viewport.name}`);
+        if (hit.height + 0.5 < 48) throw new Error(`Paco learning link shorter than 48px on ${viewport.name}`);
+        if (!hit.hitOk) throw new Error(`Paco learning link is blocked on ${viewport.name}: ${hit.href}`);
+      }
+      assertClean(`Paco Learn ${viewport.name}`, { consoleErrors: [], pageErrors: [], failed: [], metrics: await collectMetrics(page) });
       await page.click('#tab-travel');
       await page.waitForSelector('#panel-travel:not([hidden])');
-      assertClean(`Paco Travel ${viewport.name}`, { consoleErrors: [], pageErrors: [], failed: [], metrics: await collectMetrics(page) });
-      await page.click('#tab-map');
-      await page.waitForSelector('#panel-map:not([hidden])');
       const mapsLoaded = await page.$$eval('#map-grid img', (imgs) => imgs.every((img) => img.naturalWidth > 0));
       if (!mapsLoaded) throw new Error(`Paco map scenes failed on ${viewport.name}`);
-      assertClean(`Paco Map ${viewport.name}`, { consoleErrors: [], pageErrors: [], failed: [], metrics: await collectMetrics(page) });
+      const postcardLoaded = await page.$$eval('#postcard-album img', (imgs) => imgs.length > 0 && imgs.every((img) => img.naturalWidth > 0));
+      if (!postcardLoaded) throw new Error(`Paco postcard art failed on ${viewport.name}`);
+      const stickersReady = await page.$('#sticker-album .sticker-card');
+      if (!stickersReady) throw new Error(`Paco stickers missing on ${viewport.name}`);
+      assertClean(`Paco Travel ${viewport.name}`, { consoleErrors: [], pageErrors: [], failed: [], metrics: await collectMetrics(page) });
       await page.click('#tab-shop');
       await page.waitForSelector('#panel-shop:not([hidden])');
       assertClean(`Paco Shop ${viewport.name}`, { consoleErrors: [], pageErrors: [], failed: [], metrics: await collectMetrics(page) });
-      await page.click('#tab-stickers');
-      await page.waitForSelector('#panel-stickers:not([hidden])');
-      assertClean(`Paco Stickers ${viewport.name}`, { consoleErrors: [], pageErrors: [], failed: [], metrics: await collectMetrics(page) });
-      await page.click('#tab-traits');
-      await page.waitForSelector('#panel-traits:not([hidden])');
-      assertClean(`Paco Traits ${viewport.name}`, { consoleErrors: [], pageErrors: [], failed: [], metrics: await collectMetrics(page) });
-      const postcardLoaded = await page.$$eval('#postcard-album img', (imgs) => imgs.length > 0 && imgs.every((img) => img.naturalWidth > 0));
-      if (!postcardLoaded) throw new Error(`Paco postcard art failed on ${viewport.name}`);
+      await page.click('#parent-drawer summary');
+      await page.waitForSelector('#parent-drawer[open] #rename-btn');
+      const pacoParentText = await page.$eval('#parent-drawer', (el) => el.textContent);
+      if (!/Rename Paco/.test(pacoParentText) || !/Curious/.test(pacoParentText) || !/Synced|Offline saved|Syncing/.test(pacoParentText) || !/Export JSON Backup/.test(pacoParentText)) {
+        throw new Error(`Paco Parent / More is incomplete on ${viewport.name}`);
+      }
+      assertClean(`Paco Parent ${viewport.name}`, { consoleErrors: [], pageErrors: [], failed: [], metrics: await collectMetrics(page) });
       await page.click('#shell-back');
       await page.waitForFunction(() => location.pathname.endsWith('/index.html') && !location.pathname.includes('Parakeet_Pet'));
 

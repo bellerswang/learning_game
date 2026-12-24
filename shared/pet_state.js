@@ -17,6 +17,9 @@
     const QUIZ_PREFIX = 'quiz:';
     const QUEST_PREFIX = 'quest:';
     const STORY_PREFIX = 'story:';
+    const CARE_PREFIX = 'care:';
+    const CARE_CAP = 3;
+    const CARE_ACTIONS = ['feed', 'pet', 'play'];
     const SLEEP_AFTER_MS = 48 * 60 * 60 * 1000;
     const SUPABASE_URL = 'https://bcvtxmlzdqqmwmxntqoi.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_QuPDnIuCaC9-dGv6TrT_qA_yV_HjfGS';
@@ -348,9 +351,160 @@
         return STORY_PREFIX + storyId;
     }
 
+    function careToken(dateKey, action, n) {
+        return `${CARE_PREFIX}${dateKey}:${action}:${n}`;
+    }
+
     function isMetaItem(id) {
         const value = String(id || '');
-        return value.startsWith(QUIZ_PREFIX) || value.startsWith(QUEST_PREFIX) || value.startsWith(STORY_PREFIX);
+        return value.startsWith(QUIZ_PREFIX) || value.startsWith(QUEST_PREFIX) || value.startsWith(STORY_PREFIX) || value.startsWith(CARE_PREFIX);
+    }
+
+    function careActionKey(action) {
+        const key = String(action || '');
+        return CARE_ACTIONS.includes(key) ? key : '';
+    }
+
+    function careCount(state, action, date) {
+        const key = careActionKey(action);
+        if (!key) return 0;
+        const prefix = `${CARE_PREFIX}${localDateKey(date)}:${key}:`;
+        const items = state && state.items ? state.items : [];
+        return items.filter((id) => String(id).startsWith(prefix)).length;
+    }
+
+    function remainingCare(state, action, date) {
+        return Math.max(0, CARE_CAP - careCount(state, action, date));
+    }
+
+    function careHint(state, action, date) {
+        const left = remainingCare(state, action, date);
+        if (left > 0) return `${left}/${CARE_CAP}`;
+        if (action === 'feed') return 'Full!';
+        if (action === 'pet') return 'Cuddles!';
+        return 'Playtime!';
+    }
+
+    function recordCareUse(state, action, date) {
+        const next = normalizeState(state);
+        const key = careActionKey(action);
+        if (!key) return next;
+        if (careCount(next, key, date) >= CARE_CAP) return next;
+        const day = localDateKey(date);
+        for (let n = 1; n <= CARE_CAP; n += 1) {
+            const token = careToken(day, key, n);
+            if (!next.items.includes(token)) {
+                next.items.push(token);
+                break;
+            }
+        }
+        return normalizeState(next);
+    }
+
+    function applyCare(state, action, options) {
+        const opts = options || {};
+        const date = opts.date;
+        const current = normalizeState(state);
+        const key = careActionKey(action);
+        const remaining = remainingCare(current, key, date);
+        const rewarded = remaining > 0;
+        const food = opts.food === 'seeds' ? 'seeds' : 'apple';
+
+        if (!key) {
+            return {
+                ok: false,
+                rewarded: false,
+                state: current,
+                remaining: 0,
+                speech: '',
+                sprite: 'happy',
+                coins_delta: 0,
+                xp_delta: 0,
+                kind_delta: 0
+            };
+        }
+
+        if (key === 'feed' && rewarded && current.coins < FEED_COST) {
+            return {
+                ok: false,
+                rewarded: false,
+                state: current,
+                remaining,
+                speech: 'Let us play a learning game to earn more coins. You can still pet me or play!',
+                sprite: 'happy',
+                coins_delta: 0,
+                xp_delta: 0,
+                kind_delta: 0
+            };
+        }
+
+        if (rewarded) {
+            const next = recordCareUse(current, key, date);
+            if (key === 'feed') {
+                next.coins -= FEED_COST;
+                next.happiness = Math.min(100, next.happiness + (food === 'apple' ? 12 : 10));
+                next.intimacy_xp += 5;
+                next.traits.kind += 1;
+                return {
+                    ok: true,
+                    rewarded: true,
+                    state: normalizeState(next),
+                    remaining: remainingCare(next, key, date),
+                    speech: food === 'apple' ? 'Yum! This apple is crunchy and sweet.' : 'Thank you! Seeds are my favourite snack.',
+                    sprite: 'eating',
+                    coins_delta: -FEED_COST,
+                    xp_delta: 5,
+                    kind_delta: 1
+                };
+            }
+            if (key === 'pet') {
+                next.happiness = Math.min(100, next.happiness + 8);
+                next.intimacy_xp += 4;
+                next.traits.kind += 1;
+                return {
+                    ok: true,
+                    rewarded: true,
+                    state: normalizeState(next),
+                    remaining: remainingCare(next, key, date),
+                    speech: 'That tickles! I feel so happy.',
+                    sprite: 'happy',
+                    coins_delta: 0,
+                    xp_delta: 4,
+                    kind_delta: 1
+                };
+            }
+            next.happiness = Math.min(100, next.happiness + 10);
+            next.intimacy_xp += 6;
+            next.traits.kind += 1;
+            return {
+                ok: true,
+                rewarded: true,
+                state: normalizeState(next),
+                remaining: remainingCare(next, key, date),
+                speech: 'Let us fly around the balcony!',
+                sprite: 'excited',
+                coins_delta: 0,
+                xp_delta: 6,
+                kind_delta: 1
+            };
+        }
+
+        const extraSpeech = key === 'feed'
+            ? 'I am nicely full for today!'
+            : key === 'pet'
+                ? 'I love these extra cuddles!'
+                : 'I am still happy to play with you!';
+        return {
+            ok: true,
+            rewarded: false,
+            state: current,
+            remaining: 0,
+            speech: extraSpeech,
+            sprite: key === 'play' ? 'excited' : key === 'feed' ? 'happy' : 'happy',
+            coins_delta: 0,
+            xp_delta: 0,
+            kind_delta: 0
+        };
     }
 
     function shopOwnedIds(items) {
@@ -1120,6 +1274,8 @@
         QUIZ_PREFIX,
         QUEST_PREFIX,
         STORY_PREFIX,
+        CARE_PREFIX,
+        CARE_CAP,
         SLEEP_AFTER_MS,
         SUPABASE_URL,
         SUPABASE_KEY,
@@ -1165,6 +1321,10 @@
         dailyQuestState,
         markDailyQuest,
         claimDailyQuests,
+        careCount,
+        remainingCare,
+        careHint,
+        applyCare,
         cityPostcardCount,
         makeCheckoutChallenge,
         buyItem,
